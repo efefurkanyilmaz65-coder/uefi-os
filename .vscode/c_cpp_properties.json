@@ -1,0 +1,33 @@
+{
+    // IntelliSense ayarı: kernel libc'siz derlendiği için VS Code'un
+    // /usr/include'daki glibc başlıklarını görmemesi gerekiyor. Böylece
+    // editördeki kırmızı çizgiler gerçek derleme hatalarıyla aynı olur.
+    "configurations": [
+        {
+            "name": "kernel (x86_64)",
+            "includePath": [
+                "${workspaceFolder}/include",
+                "${workspaceFolder}/kernel/include",
+                "${workspaceFolder}/arch/x86_64"
+            ],
+            "defines": [],
+            "compilerPath": "/usr/bin/gcc",
+            "compilerArgs": ["-nostdinc", "-ffreestanding"],
+            "cStandard": "c11",
+            "intelliSenseMode": "linux-gcc-x64"
+        },
+        {
+            "name": "bootloader (gnu-efi)",
+            "includePath": [
+                "${workspaceFolder}/include",
+                "/usr/include/efi",
+                "/usr/include/efi/x86_64"
+            ],
+            "defines": ["GNU_EFI_USE_MS_ABI"],
+            "compilerPath": "/usr/bin/gcc",
+            "cStandard": "c11",
+            "intelliSenseMode": "linux-gcc-x64"
+        }
+    ],
+    "version": 4
+}

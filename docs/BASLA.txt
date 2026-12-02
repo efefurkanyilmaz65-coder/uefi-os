@@ -1,0 +1,28 @@
+UEFI-OS - Efe ve Eylem için başlangıç notu (25.11.2026, yollar 02.12.2026 düzenine göre güncellendi)
+========================================================
+Bu, Celal'in Aşama 4 kodudur (son commit: "Aşama 4: Framebuffer metin konsolu").
+
+1) Kurulum
+   - Klasörü WSL içinde Linux tarafına açın (~/uefi-os). /mnt/c altında ÇALIŞMAYIN.
+   - chmod +x run.sh
+   - make          -> derler
+   - make run      -> QEMU penceresinde açar
+   - make test     -> otomatik test. "Asama 4 tamamlandi" görünmeli.
+
+2) Okuma sırası (çekirdek tarafı, yani bizim çalışacağımız yer)
+   1. arch/x86_64/boot/entry.asm  : çekirdeğin ilk çalışan kodu
+   2. kernel/core/main.c      : kernel_main, en sonda arch_halt()
+   3. kernel/console/console.c   : kprintf'in yazdığı yer (seri port + ekran)
+   4. kernel/console/fbcon.c   : ekrana harf çizen metin konsolu
+   5. arch/x86_64/x86_64.h    : inb/outb (donanım portları), cli/hlt
+   6. include/boot_info.h     : önyükleyiciden gelen bilgiler
+   Sonra: boot/uefi/main.c (önyükleyici, gnu-efi ile)
+
+   Okurken iki soruya cevap arayın:
+   - Çekirdek nerede başlıyor, nerede bitiyor?
+   - Yeni kodu (klavye, kesmeler) nereye ekleyeceğiz?
+   Anladığınız yerlere kendi yorumlarınızı ekleyin.
+
+3) Not
+   kernel/ veya arch/x86_64/ altındaki herhangi bir klasöre eklenen yeni .c dosyaları
+   Makefile'a dokunmadan otomatik derlenir.

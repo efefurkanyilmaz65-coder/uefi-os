@@ -1,0 +1,66 @@
+# UEFI OS: Bare-Metal UEFI Önyükleyici ve İşlemci Kontrolü
+
+Erzurum Teknik Üniversitesi, BMU407 Bitirme Projesi (2026-2027 Güz).
+Danışman: Dr. Öğr. Üyesi Rüstem ÖZAKAR.
+
+Kendi yazdığımız bir UEFI önyükleyici (`BOOTX64.EFI`) bellenimden kontrolü alır,
+`ExitBootServices()` ile bellenimi kapatır ve libc'siz, sıfırdan yazılmış 64-bit
+çekirdeğimizi çalıştırır. Çekirdek kendi fontuyla ekrana Türkçe yazı yazar ve
+PS/2 klavyeden tuş okur.
+
+## Hızlı başlangıç (WSL2 / Ubuntu)
+
+```sh
+cd ~/uefi-os          # /mnt/c altında DEĞİL, Linux tarafında çalışın
+make                  # derle
+make run              # QEMU penceresinde aç
+make test             # ekransız otomatik test
+```
+
+VS Code: WSL eklentisiyle klasörü açın (`code .`). `Ctrl+Shift+B` derler,
+"Tasks: Run Task" menüsünde `make run` / `make test` var.
+
+## Klasör yapısı
+
+```
+uefi-os/
+├── boot/uefi/            Önyükleyici (gnu-efi): kernel.elf'i yükler, boot_info'yu doldurur
+├── include/              Önyükleyici ↔ çekirdek sözleşmesi (boot_info.h)
+├── kernel/               Mimariden bağımsız çekirdek
+│   ├── core/             kernel_main, panic, açılış testleri
+│   ├── console/          Çıkış dağıtıcı (seri + ekran), ekran metin konsolu
+│   ├── video/            Framebuffer çizimi, PSF font
+│   ├── input/            Klavye katmanı
+│   ├── lib/              Kendi libc'miz: string, kprintf, utf8
+│   └── include/          Çekirdek başlıkları (arch.h = mimari arayüzü)
+├── arch/x86_64/          x86_64'e özel kod
+│   ├── boot/             entry.asm (_start)
+│   ├── cpu/              İşlemci (ileride GDT, IDT)
+│   ├── drivers/          Seri port, PS/2 klavye (ileride PIC, PIT)
+│   └── linker.ld, config.mk, x86_64.h
+├── docs/                 Sistem yapısı, aşama notları, plan, GitHub rehberi
+├── .vscode/              Editör ayarları
+├── Makefile
+└── run.sh                QEMU başlatıcı ve test betiği
+```
+
+Kural: `kernel/` altındaki kod donanıma doğrudan dokunmaz; yalnızca
+`kernel/include/arch.h` üzerinden `arch/` katmanını çağırır.
+
+## Belgeler
+
+| Belge | İçerik |
+|---|---|
+| [docs/Sistem_Yapısı.md](docs/Sistem_Yapısı.md) | Mimari kararlar, ortam, kurallar |
+| [docs/ASAMA_2-4.md](docs/ASAMA_2-4.md) | Önyükleyiciden ekrandaki ilk yazıya (Aşama 2-4) |
+| [docs/ADIM1_KLAVYE.md](docs/ADIM1_KLAVYE.md) | Girdi sistemi adım 1: PS/2'den tuş kodu okuma |
+| [docs/PLAN_ASAMA5.md](docs/PLAN_ASAMA5.md) | Sıradaki iş: kesmeler, zamanlayıcı, Türkçe Q, komut satırı |
+| [docs/GITHUB.md](docs/GITHUB.md) | Depoyu kurma ve günlük çalışma akışı |
+
+## Ekip
+
+| | Görev |
+|---|---|
+| Celal SONKA, Abdullah AKIN | B ekibi: firmware fazları (SEC/PEI/DXE) |
+| Efe Furkan YILMAZ | A ekibi: kesme altyapısı (GDT/IDT), PIC, zamanlayıcı |
+| Eylem ARSLAN | A ekibi: klavye, Türkçe Q düzeni, komut satırı |

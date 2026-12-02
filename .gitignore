@@ -1,0 +1,9 @@
+# Derleme çıktıları (make clean siler)
+build/
+
+# Editör / işletim sistemi artıkları
+*.swp
+*~
+.DS_Store
+Thumbs.db
+desktop.ini

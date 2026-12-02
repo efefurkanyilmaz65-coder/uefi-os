@@ -1,0 +1,10 @@
+# Windows'ta açılsa bile depoda her şey LF satır sonuyla dursun.
+# (run.sh CRLF olursa WSL'de "bad interpreter" hatası verir.)
+* text=auto eol=lf
+*.sh   text eol=lf
+*.asm  text eol=lf
+*.docx binary
+*.xlsx binary
+*.png  binary
+*.psf  binary
+*.gz   binary
