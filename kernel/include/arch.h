@@ -35,7 +35,7 @@ bool arch_kbd_poll(uint8_t *scancode);
 
 /* İşlemcinin kesme altyapısını kurar: x86_64'te GDT, IDT, PIC, PIT.
  * kernel_main bunu klavyeden ve komut satırından ÖNCE bir kez çağırır.
- * Şimdilik boş; E1-E7 tamamlandıkça dolacak. */
+ * Şu an GDT, TSS ve IDT (istisnalar) kuruluyor; PIC, PIT ve sti E4-E7 ile gelecek. */
 void arch_interrupts_init(void);
 
 /* Bir sonraki kesmeye kadar işlemciyi uyutur (x86_64: hlt).
@@ -45,5 +45,15 @@ void arch_wait_for_interrupt(void);
 
 /* Bilgisayarı yeniden başlatır. Geri dönmez. */
 _Noreturn void arch_reboot(void);
+
+/* int3 (kesme noktası) çalıştırır. İstisna işleyicisi sayacı artırıp geri döner;
+ * açılış testi "istisna yakalandı ve kaldığı yerden devam edildi" mi diye bakar. */
+void arch_breakpoint(void);
+uint32_t arch_breakpoint_count(void);
+
+/* Gösterim için bilerek istisna üretir: "de" sıfıra bölme, "ud" geçersiz komut,
+ * "gp" genel koruma, "pf" sayfa hatası, "bp" kesme noktası (devam edilir).
+ * make run CRASH=ud gibi kullanılır. */
+void arch_crash_test(const char *kind);
 
 #endif /* KERNEL_ARCH_H */

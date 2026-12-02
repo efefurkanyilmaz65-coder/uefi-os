@@ -1,0 +1,64 @@
+/*
+ * idt.c — Kesme tanımlayıcı tablosu (IDT, x86_64).
+ *
+ * IDT, her kesme ya da istisna numarası (vektör, 0-255) için "bu olunca nereye
+ * atlanacak" bilgisini tutan tablodur. 0-31 arası işlemcinin kendi istisnalarına
+ * ayrılmıştır (sıfıra bölme, sayfa hatası...). 32 ve sonrası donanım kesmeleri
+ * içindir; onları PIC'i ayarlarken (görev E4) dolduracağız.
+ *
+ * Bellenimin IDT'si de GDT gibi "Boot reclaimable" bellekte ve onun işleyicileri
+ * ExitBootServices'ten sonra çalışacağının garantisi yok. Bu yüzden kendimizinkini kuruyoruz.
+ */
+#include <stdint.h>
+#include "x86_64.h"
+
+/* Bir IDT girdisi 16 bayttır (Intel SDM 3A, 6.14.1). İşleyicinin 64 bitlik adresi
+ * üç parçaya bölünmüş olarak saklanır. */
+struct __attribute__((packed)) idt_entry {
+    uint16_t offset_low;    /* adres bit 0-15  */
+    uint16_t selector;      /* işleyici çalışırken CS'ye yüklenecek seçici */
+    uint8_t  ist;           /* 0 = yığın değişmesin, 1-7 = TSS'teki IST yığınına geç */
+    uint8_t  type_attr;     /* P (var), DPL (halka), tip (kesme kapısı / tuzak kapısı) */
+    uint16_t offset_mid;    /* adres bit 16-31 */
+    uint32_t offset_high;   /* adres bit 32-63 */
+    uint32_t reserved;
+};
+_Static_assert(sizeof(struct idt_entry) == 16, "IDT girdisi 16 bayt olmali");
+
+/*
+ * 0x8E = P=1, DPL=0, tip 0xE "64 bit kesme kapısı". Kesme kapısından girilince işlemci
+ * kesmeleri kendiliğinden kapatır (IF=0); işleyici bitene kadar başka kesme araya girmez.
+ */
+#define IDT_INTERRUPT_GATE 0x8E
+#define IST_DOUBLE_FAULT   1        /* gdt.c'deki tss.ist[0] */
+#define VECTOR_DOUBLE_FAULT 8
+#define EXCEPTION_COUNT    32
+
+static struct idt_entry idt[256] __attribute__((aligned(16)));
+
+/* isr.asm'de: 32 giriş kodunun adresleri */
+extern const uint64_t isr_table[EXCEPTION_COUNT];
+
+static void set_gate(int vector, uint64_t handler, uint8_t ist)
+{
+    idt[vector].offset_low  = (uint16_t)handler;
+    idt[vector].selector    = GDT_KERNEL_CODE;
+    idt[vector].ist         = ist;
+    idt[vector].type_attr   = IDT_INTERRUPT_GATE;
+    idt[vector].offset_mid  = (uint16_t)(handler >> 16);
+    idt[vector].offset_high = (uint32_t)(handler >> 32);
+    idt[vector].reserved    = 0;
+}
+
+void idt_init(void)
+{
+    for (int v = 0; v < EXCEPTION_COUNT; v++)
+        set_gate(v, isr_table[v], v == VECTOR_DOUBLE_FAULT ? IST_DOUBLE_FAULT : 0);
+    /* 32-255 boş (P=0) kalır. Kesmeler hâlâ kapalı (cli), yani gelmezler. Gelirse
+     * işlemci "olmayan girdi" için #GP üretir ve hata ekranında görürüz. */
+
+    struct __attribute__((packed)) { uint16_t limit; uint64_t base; } idtr = {
+        sizeof(idt) - 1, (uint64_t)(uintptr_t)idt
+    };
+    __asm__ volatile ("lidt %0" : : "m"(idtr) : "memory");
+}

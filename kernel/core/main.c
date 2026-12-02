@@ -139,19 +139,27 @@ _Noreturn void kernel_main(struct boot_info *bi)
     init_screen(bi);
     print_banner();
 
-    /* Kendi kütüphanemiz (kprintf, string, utf8, font) doğru çalışıyor mu? */
+    /* Kesme altyapısı (şimdilik GDT, TSS ve IDT). Ekran hazır olduktan sonra kurulur
+     * ki bir istisna olursa ekrana yazılabilsin; selftest'ten ÖNCE kurulur ki
+     * selftest istisna yakalamayı (int3) da sınayabilsin. */
+    arch_interrupts_init();
+    kprintf("Kesmeler: kendi GDT, TSS ve IDT'miz kuruldu (32 işlemci istisnası yakalanıyor)\n");
+
+    /* Kendi kütüphanemiz (kprintf, string, utf8, font, istisnalar) doğru çalışıyor mu? */
     if (!selftest_run())
         panic("selftest basarisiz");
-
-    /* Kesme altyapısı (GDT, IDT, PIC, PIT). Ekran ve panic hazır olduktan
-     * sonra kurulur ki bir istisna olursa ekrana yazılabilsin. Şimdilik boş. */
-    arch_interrupts_init();
 
     /* Bellek haritası ekrana sığmayacak kadar uzun: kaydırma da sınanmış olur. */
     print_boot_info(bi);
 
     /* Test betiği (run.sh --test) seri port logunda bu satırı arar. */
     kprintf("\n" ANSI_BOLD ANSI_GREEN "Kernel: Asama 4 tamamlandi" ANSI_RESET "\n");
+
+#ifdef CRASH_TEST
+    /* make run CRASH=ud gibi derlendiyse: istisna ekranını göstermek için bilerek hata üret. */
+    kprintf("\nCRASH=%s: bilerek istisna üretiliyor...\n", CRASH_TEST);
+    arch_crash_test(CRASH_TEST);
+#endif
 
     /* Girdi sistemi, adım 1: klavyeden gelen tuş kodlarını ekrana bas.
      * Bu fonksiyon geri dönmez (sonsuz döngüde tuş bekler). */

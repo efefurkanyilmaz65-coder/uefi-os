@@ -35,9 +35,10 @@ uefi-os/
 │   └── include/          Çekirdek başlıkları (arch.h = mimari arayüzü)
 ├── arch/x86_64/          x86_64'e özel kod
 │   ├── boot/             entry.asm (_start)
-│   ├── cpu/              İşlemci (ileride GDT, IDT)
+│   ├── cpu/              İşlemci: GDT, TSS, IDT, istisnalar
 │   ├── drivers/          Seri port, PS/2 klavye (ileride PIC, PIT)
 │   └── linker.ld, config.mk, x86_64.h
+├── tools/                Derleme yardımcıları (sembol tablosu üretici)
 ├── docs/                 Sistem yapısı, aşama notları, plan, GitHub rehberi
 ├── .vscode/              Editör ayarları
 ├── Makefile
@@ -55,6 +56,7 @@ Kural: `kernel/` altındaki kod donanıma doğrudan dokunmaz; yalnızca
 | [docs/ASAMA_2-4.md](docs/ASAMA_2-4.md) | Önyükleyiciden ekrandaki ilk yazıya (Aşama 2-4) |
 | [docs/ADIM1_KLAVYE.md](docs/ADIM1_KLAVYE.md) | Girdi sistemi adım 1: PS/2'den tuş kodu okuma |
 | [docs/ADIM2_ORTAK_ARAYUZ.md](docs/ADIM2_ORTAK_ARAYUZ.md) | Adım 2: Efe ve Eylem'in kodları arasındaki ortak arayüz, tuş kuyruğu |
+| [docs/ADIM3_ISTISNALAR.md](docs/ADIM3_ISTISNALAR.md) | Adım 3: GDT, TSS, IDT, hata ekranı, fonksiyon adları ve çağrı yığını |
 | [docs/PLAN_ASAMA5.md](docs/PLAN_ASAMA5.md) | Sıradaki iş: kesmeler, zamanlayıcı, Türkçe Q, komut satırı |
 | [docs/GITHUB.md](docs/GITHUB.md) | Depoyu kurma ve günlük çalışma akışı |
 

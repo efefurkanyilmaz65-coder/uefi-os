@@ -20,13 +20,15 @@ _Noreturn void arch_halt(void)
 
 void arch_interrupts_init(void)
 {
-    /* Görev E1-E7 burayı dolduracak, sırayla:
-     *   gdt_init();   E1: kendi GDT'miz ve TSS
-     *   idt_init();   E2: 32 işlemci istisnası
+    /* Sıra önemli: IDT girdileri GDT'deki kod seçicisini (0x08) gösteriyor ve #DF
+     * girdisi TSS'teki IST yığınını kullanıyor. Önce GDT + TSS, sonra IDT. */
+    gdt_init();     /* E1: kendi GDT'miz ve TSS */
+    idt_init();     /* E2: 32 işlemci istisnası */
+    /* Sırada:
      *   pic_init();   E4: IRQ'lar 32-47'ye, hepsi maskeli
      *   pit_init();   E5: 100 Hz zamanlayıcı
      *   sti           E7: kesmeleri aç
-     * Şimdilik hiçbir şey yapmıyor: kesmeler entry.asm'deki cli ile kapalı. */
+     * Kesmeler hâlâ kapalı (entry.asm'deki cli); yalnızca istisnalar yakalanıyor. */
 }
 
 /* RFLAGS'ın 9. biti (IF): 1 ise kesmeler açık. */
