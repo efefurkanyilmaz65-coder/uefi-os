@@ -31,4 +31,19 @@ bool arch_kbd_init(void);
  * Yoksa hemen false döner, beklemez (yoklama). */
 bool arch_kbd_poll(uint8_t *scancode);
 
+/* ---------------- Kesmeler (sahibi: Efe, görevler E1-E7) ---------------- */
+
+/* İşlemcinin kesme altyapısını kurar: x86_64'te GDT, IDT, PIC, PIT.
+ * kernel_main bunu klavyeden ve komut satırından ÖNCE bir kez çağırır.
+ * Şimdilik boş; E1-E7 tamamlandıkça dolacak. */
+void arch_interrupts_init(void);
+
+/* Bir sonraki kesmeye kadar işlemciyi uyutur (x86_64: hlt).
+ * Kesmeler henüz kapalıysa uyumaz (uyursa hiç uyanmazdı); çok kısa
+ * bekleyip döner. Bu yüzden boşta bekleyen döngüler bunu güvenle çağırabilir. */
+void arch_wait_for_interrupt(void);
+
+/* Bilgisayarı yeniden başlatır. Geri dönmez. */
+_Noreturn void arch_reboot(void);
+
 #endif /* KERNEL_ARCH_H */

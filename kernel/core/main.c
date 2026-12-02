@@ -143,6 +143,10 @@ _Noreturn void kernel_main(struct boot_info *bi)
     if (!selftest_run())
         panic("selftest basarisiz");
 
+    /* Kesme altyapısı (GDT, IDT, PIC, PIT). Ekran ve panic hazır olduktan
+     * sonra kurulur ki bir istisna olursa ekrana yazılabilsin. Şimdilik boş. */
+    arch_interrupts_init();
+
     /* Bellek haritası ekrana sığmayacak kadar uzun: kaydırma da sınanmış olur. */
     print_boot_info(bi);
 

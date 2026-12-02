@@ -54,6 +54,7 @@ Kural: `kernel/` altındaki kod donanıma doğrudan dokunmaz; yalnızca
 | [docs/Sistem_Yapısı.md](docs/Sistem_Yapısı.md) | Mimari kararlar, ortam, kurallar |
 | [docs/ASAMA_2-4.md](docs/ASAMA_2-4.md) | Önyükleyiciden ekrandaki ilk yazıya (Aşama 2-4) |
 | [docs/ADIM1_KLAVYE.md](docs/ADIM1_KLAVYE.md) | Girdi sistemi adım 1: PS/2'den tuş kodu okuma |
+| [docs/ADIM2_ORTAK_ARAYUZ.md](docs/ADIM2_ORTAK_ARAYUZ.md) | Adım 2: Efe ve Eylem'in kodları arasındaki ortak arayüz, tuş kuyruğu |
 | [docs/PLAN_ASAMA5.md](docs/PLAN_ASAMA5.md) | Sıradaki iş: kesmeler, zamanlayıcı, Türkçe Q, komut satırı |
 | [docs/GITHUB.md](docs/GITHUB.md) | Depoyu kurma ve günlük çalışma akışı |
 

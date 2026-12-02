@@ -122,3 +122,31 @@ bool arch_kbd_poll(uint8_t *scancode)
     *scancode = data;
     return true;
 }
+
+/* ---------------- Yeniden başlatma ----------------
+ *
+ * 8042 denetleyicisinin bir çıkışı, tarihsel olarak işlemcinin RESET
+ * hattına bağlıdır (IBM PC/AT'den kalma). 0xFE komutu bu hattı kısa bir
+ * süre aşağı çeker ve makine yeniden başlar. QEMU ve çoğu PC bunu destekler.
+ */
+#define CMD_PULSE_RESET 0xFE
+
+_Noreturn void arch_reboot(void)
+{
+    __asm__ volatile ("cli");
+
+    if (wait_can_write())
+        outb(PS2_COMMAND, CMD_PULSE_RESET);
+
+    /* Reset hattının devreye girmesi için kısa bir süre tanı. */
+    for (int i = 0; i < PS2_TIMEOUT; i++)
+        (void)inb(PS2_STATUS);
+
+    /* Yedek yol: "üçlü hata" (triple fault). Boş bir IDT yükleyip istisna
+     * üretiriz: işlemci istisna için işleyici bulamaz, çift hata işleyicisini
+     * de bulamaz ve kendini sıfırlar. */
+    struct __attribute__((packed)) { uint16_t limit; uint64_t base; } empty_idt = { 0, 0 };
+    __asm__ volatile ("lidt %0; int3" : : "m"(empty_idt));
+
+    arch_halt();    /* Buraya gelinmemeli */
+}
