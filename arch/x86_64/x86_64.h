@@ -61,4 +61,7 @@ void idt_init(void);
 /* isr.asm'deki ortak giriş noktasının çağırdığı C fonksiyonu (cpu/exception.c). */
 void exception_dispatch(struct interrupt_frame *f);
 
+/* Hata anındaki RIP, RSP ve RBP'den çağrı yığınını yazar (cpu/unwind.c). */
+void unwind_print(uint64_t rip, uint64_t rsp, uint64_t rbp);
+
 #endif /* ARCH_X86_64_H */

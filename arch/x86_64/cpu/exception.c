@@ -110,7 +110,7 @@ static _Noreturn void exception_screen(const struct interrupt_frame *f)
     kprintf("  #0  0x%016llx  ", (unsigned long long)f->rip);
     ksym_print(f->rip);
     kprintf("   <- hata burada\n");
-    backtrace_print(f->rbp, 1);
+    unwind_print(f->rip, f->rsp, f->rbp);
 
     kprintf("\nSistem durduruldu.\n");
     arch_halt();

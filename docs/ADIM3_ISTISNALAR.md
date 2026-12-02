@@ -16,10 +16,11 @@ sıfırlaması yerine, hatanın ne olduğunu, hangi fonksiyonda olduğunu ve ora
 | `arch/x86_64/cpu/idt.c` | **yeni** | IDT: 32 işlemci istisnasının girdileri |
 | `arch/x86_64/cpu/isr.asm` | **yeni** | 32 giriş kodu + tek ortak kod (register'ları kaydet, C'yi çağır, geri yükle) |
 | `arch/x86_64/cpu/exception.c` | **yeni** | Hata ekranı, int3 sayacı, `arch_crash_test` |
+| `arch/x86_64/cpu/unwind.c` | **yeni** | Çerçevesiz (yaprak) fonksiyonda hata olursa çağıranı yığının tepesinden bulur |
 | `kernel/core/ksym.c`, `kernel/include/ksym.h` | **yeni** | Adres → `fonksiyon+ofset`, çağrı yığını |
 | `tools/gen_ksyms.sh` | **yeni** | `nm` çıktısından sembol tablosu (C dizisi) üretir |
 | `Makefile` | değişti | İki geçişli bağlama; `make run CRASH=...` |
-| `arch/x86_64/config.mk` | değişti | `-fno-omit-frame-pointer -mno-omit-leaf-frame-pointer` |
+| `arch/x86_64/config.mk` | değişti | `-fno-omit-frame-pointer -mno-omit-leaf-frame-pointer -fno-shrink-wrap` |
 | `arch/x86_64/x86_64.h` | değişti | `struct interrupt_frame`, seçici sabitleri |
 | `arch/x86_64/cpu/cpu.c` | değişti | `arch_interrupts_init` artık `gdt_init` + `idt_init` çağırıyor |
 | `kernel/include/arch.h` | değişti | `arch_breakpoint`, `arch_breakpoint_count`, `arch_crash_test` |
@@ -118,6 +119,29 @@ Böylece yığında bir zincir oluşur: `[RBP]` bir önceki çerçeveyi, `[RBP +
 gösterir. Hata anındaki RBP'den başlayıp zinciri izleyince çağıranları sırayla buluruz.
 `entry.asm` `kernel_main`'i çağırmadan önce RBP'yi 0 yapıyor; zincir orada bitiyor.
 
+### İlk denemede çıkan sorun: çağıran fonksiyon görünmüyordu
+
+`make run CRASH=pf` ilk denendiğinde çağrı yığını şöyleydi:
+
+```
+  #0  0x0000000000100570  arch_crash_test+0x80   <- hata burada
+  #1  0x00000000001052da  _start+0x3a
+```
+
+`kernel_main` eksikti. `arch_crash_test`'i disassemble edince sebep görüldü: gcc, `-O2`'de
+**shrink-wrapping** denen bir optimizasyonla `push rbp; mov rbp, rsp` komutlarını yalnızca
+yığın kullanan `de` dalına taşımıştı. `pf` dalında çerçeve hiç kurulmuyordu; RBP hâlâ
+`kernel_main`'in çerçevesini gösterdiği için zincir bir adım atlıyordu. İki düzeltme yaptık:
+
+1. `-fno-shrink-wrap`: çerçeve her zaman fonksiyonun girişinde kurulsun.
+2. `arch/x86_64/cpu/unwind.c`: gcc, yığın kullanmayan kısa **yaprak** fonksiyonlarda
+   (`strlen`, `memcpy`...) bu bayraklarla bile çerçeve kurmuyor (81 fonksiyonun yaklaşık 50'si).
+   Hata böyle bir fonksiyonda olursa çağıranı bulmak için fonksiyonun ilk baytlarına bakıyoruz:
+   `55 48 89 E5` (`push rbp; mov rbp, rsp`) yoksa ya da henüz çalışmadıysa, dönüş adresi yığının
+   tepesindedir. Oradaki değeri, **önünde bir `call` komutu varsa** dönüş adresi kabul ediyoruz.
+
+Bu da Aşama 2'deki ABI hatası gibi tahminle değil, disassembly'e bakarak bulundu.
+
 Bozuk bir yığında rastgele bir adresi okumak yeni bir istisnaya yol açar. Bu yüzden
 yalnızca çekirdek imajının içindeki, 8 bayt hizalı ve bir öncekinden **yüksek** adreslere
 bakıyoruz (yığın aşağı büyür, çağıranın çerçevesi hep yukarıdadır). Bu son koşul döngüye
@@ -147,12 +171,13 @@ dönüyor; test sayacın arttığına ve kodun kaldığı yerden devam ettiğine
 | `make run CRASH=bp` | #BP `int3` | "int3 yakalandı ... devam ediliyor", sonra klavye testi |
 | `make run` | (yok) | Normal açılış; `CRASH` bırakılınca main.c kendiliğinden yeniden derlenir |
 
-Hata ekranında beklenen çağrı yığını şuna benzer:
+Hata ekranında beklenen çağrı yığını şuna benzer (adresler değişebilir):
 
 ```
 Çağrı yığını (en son çağrılan en üstte):
-  #0  0x00000000001042d5  arch_crash_test+0x45   <- hata burada
+  #0  0x0000000000100586  arch_crash_test+0x86   <- hata burada
   #1  0x0000000000104a1b  kernel_main+0x2cb
+  #2  0x00000000001052da  _start+0x3a
 ```
 
 > **Not:** `pf` testi, bellenimin bu adresi eşlemediğini varsayıyor (OVMF yalnızca fiziksel
@@ -166,7 +191,7 @@ Hata ekranında beklenen çağrı yığını şuna benzer:
 | QEMU açılıp hemen yeniden başlıyor (döngü) | Triple fault: GDT ya da IDT yanlış. `run.sh`'ta QEMU'ya `-d int,cpu_reset -no-reboot` ekleyip seri logla birlikte gönderin. |
 | "istisna sirasinda yeni istisna" | Hata ekranı çizilirken ikinci bir hata oldu. Seri logu gönderin. |
 | Derleme "fonksiyon adresleri iki geçiş arasında değişti" diyor | Linker script'te `.rodata` `.text`'ten önceye alınmış olabilir. |
-| Çağrı yığınında yalnızca #0 var | Hata, fonksiyonun ilk komutlarında (RBP kurulmadan) olmuş olabilir; normaldir. |
+| Çağrı yığınında bir fonksiyon eksik | Yığın bozulmuş ya da çağrı `call` dışında bir yolla (ör. `jmp` ile kuyruk çağrısı) yapılmış olabilir. Ekranı ve `objdump -d` çıktısını gönderin. |
 
 ---
 
