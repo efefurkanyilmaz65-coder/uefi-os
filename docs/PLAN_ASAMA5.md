@@ -52,28 +52,34 @@ Bunun hocaya anlatılabilecek dört güçlü yanı var:
 
 İki taraf yalnızca **ilk gün birlikte yazacağımız küçük bir arayüz** üzerinden konuşuyor. Arayüz sabit kaldığı sürece ikiniz aynı dosyaya dokunmadan paralel çalışabilirsiniz.
 
-### 2.1 Ortak arayüz (ilk gün birlikte, ilk PR)
+### 2.1 Ortak arayüz (ilk PR, ayrıntı: [ADIM2_ORTAK_ARAYUZ.md](ADIM2_ORTAK_ARAYUZ.md))
 
 ```c
 /* kernel/include/keyboard.h  — Eylem'in katmanı */
-void keyboard_push_scancode(uint8_t sc);   /* Ham baytı kuyruğa koy. IRQ1'den çağrılabilir. */
-bool keyboard_read_char(char out[5]);      /* Kuyruktan bir karakter (UTF-8) ya da özel tuş al. */
+bool keyboard_init(void);
+void keyboard_push_scancode(uint8_t sc);       /* Ham baytı kuyruğa koy. IRQ1'den çağrılabilir. */
+bool keyboard_pop_scancode(uint8_t *sc);       /* Kuyruktan ham bayt al */
+void keyboard_poll(void);                      /* Kesmeler gelene kadar: yoklama → kuyruk */
+bool keyboard_read_event(struct key_event *ev);/* Y1-Y3: çözülmüş tuş (KEY_CHAR + UTF-8, KEY_ENTER, ok tuşları...) */
 
 /* kernel/include/timer.h  — Efe'nin katmanı */
-uint64_t timer_ticks(void);                /* Açılıştan beri geçen tik sayısı */
-uint32_t timer_hz(void);                   /* Saniyedeki tik sayısı (100) */
+void     timer_set_hz(uint32_t hz);            /* PIT kurulunca */
+void     timer_tick(void);                     /* Her IRQ0'da */
+uint64_t timer_ticks(void);
+uint32_t timer_hz(void);                       /* Zamanlayıcı yoksa 0 */
+uint64_t timer_uptime_ms(void);
 void     timer_sleep_ms(uint32_t ms);
 
-/* kernel/include/arch.h  — Efe ekler */
-void arch_interrupts_init(void);           /* GDT, IDT, PIC, PIT kur; sti */
-void arch_wait_for_interrupt(void);        /* hlt: bir sonraki kesmeye kadar uyu */
-void arch_reboot(void);                    /* 8042 üzerinden yeniden başlat */
+/* kernel/include/arch.h  — Efe'nin katmanı */
+void arch_interrupts_init(void);               /* GDT, IDT, PIC, PIT kur; sti */
+void arch_wait_for_interrupt(void);            /* Kesmeler açıksa hlt, değilse pause */
+_Noreturn void arch_reboot(void);              /* 8042 üzerinden yeniden başlat */
 ```
 
 **Geçiş planı (kimse kimseyi beklemesin diye):**
 
-- Efe'nin kesmeleri hazır olana kadar Eylem, ana döngüde şimdiki yoklamayı kullanır:
-  `if (arch_kbd_poll(&sc)) keyboard_push_scancode(sc);`
+- Efe'nin kesmeleri hazır olana kadar ana döngü `keyboard_poll()` çağırır; o da
+  denetleyicideki baytları `keyboard_push_scancode` ile kuyruğa koyar.
 - Efe IRQ1'i bağlayınca aynı `keyboard_push_scancode` çağrısı kesme fonksiyonunun içine taşınır. Eylem'in kodunda tek satır değişmez.
 - `timer_ticks()` hazır olana kadar `uptime` komutu "zamanlayıcı yok" yazar.
 

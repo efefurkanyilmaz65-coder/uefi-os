@@ -5,12 +5,14 @@
  * kprintf ileride her debug çıktısını yanıltıcı yapar; bu yüzden beklenen
  * çıktıları (C standardının / glibc'nin verdiği sonuçlar) burada sınıyoruz.
  */
+#include <stdbool.h>
 #include <stdint.h>
 #include <string.h>
 #include "selftest.h"
 #include "kprintf.h"
 #include "utf8.h"
 #include "font.h"
+#include "keyboard.h"
 
 static int total, failed;
 
@@ -177,6 +179,37 @@ static void test_font(void)
     CHECK(font_glyph_bitmap(font_glyph_index(0x1F600)) != NULL);
 }
 
+/* Klavye kuyruğu: sıra korunuyor mu, dolunca taşıyor mu? Donanıma dokunmaz;
+ * test bitince kuyruk boş bırakılır (keyboard_init sayaçları da sıfırlar). */
+static void test_keyboard_queue(void)
+{
+    uint8_t sc = 0;
+    uint32_t dropped_before = keyboard_dropped();
+
+    CHECK(!keyboard_pop_scancode(&sc));                 /* Başta boş */
+
+    keyboard_push_scancode(0x1E);
+    keyboard_push_scancode(0xE0);
+    keyboard_push_scancode(0x48);
+    CHECK(keyboard_pop_scancode(&sc) && sc == 0x1E);    /* İlk giren ilk çıkar */
+    CHECK(keyboard_pop_scancode(&sc) && sc == 0xE0);
+    CHECK(keyboard_pop_scancode(&sc) && sc == 0x48);
+    CHECK(!keyboard_pop_scancode(&sc));                 /* Yine boş */
+
+    /* 200 bayt it: kuyruk 128'de dolar, kalan 72'si atılmalı. */
+    for (int i = 0; i < 200; i++)
+        keyboard_push_scancode((uint8_t)i);
+    CHECK(keyboard_dropped() - dropped_before == 72);
+    int n = 0;
+    bool in_order = true;
+    while (keyboard_pop_scancode(&sc)) {
+        if (sc != (uint8_t)n)
+            in_order = false;
+        n++;
+    }
+    CHECK(n == 128 && in_order);
+}
+
 bool selftest_run(void)
 {
     total = failed = 0;
@@ -184,6 +217,7 @@ bool selftest_run(void)
     test_string();
     test_utf8();
     test_font();
+    test_keyboard_queue();
     kprintf("selftest: %d/%d basarili\n", total - failed, total);
     return failed == 0;
 }
