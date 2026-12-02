@@ -107,6 +107,17 @@ KERNEL_CFLAGS := -nostdinc -isystem $(GCC_INCLUDE) -Iinclude -Ikernel/include -I
                  -fno-tree-loop-distribute-patterns \
                  $(KERNEL_ARCH_CFLAGS)
 
+# Gösterim için bilerek istisna üretmek: make run CRASH=ud  (de, ud, gp, pf, bp)
+# Değer değişince main.c yeniden derlensin diye bir damga dosyası kullanılır.
+CRASH ?=
+ifneq ($(CRASH),)
+$(BUILD_DIR)/kernel/kernel/core/main.o: KERNEL_CFLAGS += -DCRASH_TEST='"$(CRASH)"'
+endif
+$(BUILD_DIR)/crash.src: FORCE
+	@mkdir -p $(dir $@)
+	@echo '$(CRASH)' | cmp -s - $@ || echo '$(CRASH)' > $@
+$(BUILD_DIR)/kernel/kernel/core/main.o: $(BUILD_DIR)/crash.src
+
 # Kernel'e gömülen konsol fontu (PSF1/PSF2). Sistemin console-setup-linux paketinden
 # alınır, depoya kopyalanmaz. Lat15-Terminus16: 8x16, Türkçe harfler + kutu çizimi var.
 # Terminus Font: SIL Open Font License 1.1, (c) Dimitar Toshkov Zhekov.
@@ -159,8 +170,35 @@ $(FONT_PSF): $(FONT_SRC) $(BUILD_DIR)/font.src
 $(FONT_OBJ): $(FONT_PSF)
 $(FONT_OBJ): KERNEL_CFLAGS += -DFONT_FILE='"$(FONT_PSF)"'
 
-$(KERNEL_ELF): $(KERNEL_OBJ) $(KERNEL_LDS)
-	$(LD) $(KERNEL_LDFLAGS) $(KERNEL_OBJ) -o $@
+# Çekirdek iki geçişte bağlanır (hata ekranında fonksiyon adları için, bkz. kernel/core/ksym.c):
+#   1. geçiş: boş sembol tablosuyla bağla → kernel.pass1.elf
+#   nm ile fonksiyon adlarını ve adreslerini çıkar → ksyms.c (tools/gen_ksyms.sh)
+#   2. geçiş: gerçek tabloyla yeniden bağla → kernel.elf
+# Sembol tablosu .rodata'ya girer, .text ondan önce geldiği için fonksiyon adresleri
+# iki geçişte aynı kalır. Kural bunu yine de denetler: değişirse derleme durur.
+KSYMS_EMPTY_C := $(BUILD_DIR)/ksyms_empty.c
+KSYMS_C       := $(BUILD_DIR)/ksyms.c
+KERNEL_PASS1  := $(BUILD_DIR)/kernel.pass1.elf
+
+$(KSYMS_EMPTY_C): tools/gen_ksyms.sh
+	@mkdir -p $(dir $@)
+	sh tools/gen_ksyms.sh < /dev/null > $@
+
+$(BUILD_DIR)/%.o: $(BUILD_DIR)/%.c
+	$(CC) $(KERNEL_CFLAGS) -c $< -o $@
+
+$(KERNEL_PASS1): $(KERNEL_OBJ) $(BUILD_DIR)/ksyms_empty.o $(KERNEL_LDS)
+	$(LD) $(KERNEL_LDFLAGS) $(KERNEL_OBJ) $(BUILD_DIR)/ksyms_empty.o -o $@
+
+$(KSYMS_C): $(KERNEL_PASS1) tools/gen_ksyms.sh
+	nm -n $< | sh tools/gen_ksyms.sh > $@
+
+$(KERNEL_ELF): $(KERNEL_OBJ) $(BUILD_DIR)/ksyms.o $(KERNEL_LDS) $(KERNEL_PASS1)
+	$(LD) $(KERNEL_LDFLAGS) $(KERNEL_OBJ) $(BUILD_DIR)/ksyms.o -o $@
+	@nm -n $(KERNEL_PASS1) | grep ' [tT] ' > $(BUILD_DIR)/text1.sym; \
+	 nm -n $@ | grep ' [tT] ' > $(BUILD_DIR)/text2.sym; \
+	 cmp -s $(BUILD_DIR)/text1.sym $(BUILD_DIR)/text2.sym || \
+	 { echo "HATA: fonksiyon adresleri iki geçiş arasında değişti"; rm -f $@; exit 1; }
 
 # --- ESP (EFI System Partition) dizin yapısı; QEMU bunu sanal FAT disk olarak sunar ---
 $(EFI_TARGET): $(BUILD_DIR)/bootloader.efi

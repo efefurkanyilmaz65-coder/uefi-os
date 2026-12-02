@@ -24,7 +24,7 @@ Sistem iki ortamda çalışacak şekilde tasarlanır:
 - [x] Aşama 2: Kernel'i yükleme, ExitBootServices(), kontrolü kernel'e devretme (x86_64)
 - [x] Aşama 3: Freestanding C kernel ortamı (libc yok); ortak kod / mimariye özel kod ayrımı
 - [x] Aşama 4: Framebuffer üzerinden yazı yazma
-- [ ] Aşama 5: Kesmeler (plan: docs/PLAN_ASAMA5.md) (x86_64: GDT/IDT · aarch64: exception vector table, GIC)
+- [~] Aşama 5: Kesmeler (plan: docs/PLAN_ASAMA5.md). GDT, TSS, IDT ve istisnalar tamam (docs/ADIM3_ISTISNALAR.md); PIC, PIT, IRQ sırada (x86_64: GDT/IDT · aarch64: exception vector table, GIC)
 - [ ] Aşama 6-7: Fiziksel bellek yöneticisi, heap
 - [~] Aşama 8: Klavye girişi (x86_64: PS/2 · Pi: UART/USB — karara bağlı). Adım 1 (yoklama ile tuş kodu okuma) bitti; devamı docs/PLAN_ASAMA5.md
 - [ ] Aşama P: Raspberry Pi portu — model ve boot yöntemi kararından sonra planlanacak
@@ -60,11 +60,12 @@ kernel/                 Mimariden bağımsız kernel kodu
   include/              Tüm kernel başlıkları (arch.h = mimari arayüzü)
 arch/x86_64/            x86_64'e özel kod
   boot/                 entry.asm (_start)
-  cpu/                  cpu.c (ileride gdt.c, idt.c, isr.asm)
+  cpu/                  cpu.c, gdt.c, idt.c, isr.asm, exception.c
   drivers/              serial.c (COM1), ps2kbd.c (8042) (ileride pic.c, pit.c)
   linker.ld, config.mk, x86_64.h (iç başlık: inb/outb)
 arch/aarch64/           aarch64'e özel kod (ileride)
 platform/rpi/           Raspberry Pi'ye özel kod (karar sonrası)
+tools/                  Derleme yardımcıları (gen_ksyms.sh: sembol tablosu)
 docs/                   Belgeler (bu dosya, aşama notları, plan)
 .vscode/                VS Code ayarları (IntelliSense, görevler)
 build/<mimari>/         Derleme çıktıları (depoya girmez)

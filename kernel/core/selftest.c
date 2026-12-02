@@ -13,6 +13,8 @@
 #include "utf8.h"
 #include "font.h"
 #include "keyboard.h"
+#include "arch.h"
+#include "ksym.h"
 
 static int total, failed;
 
@@ -210,6 +212,24 @@ static void test_keyboard_queue(void)
     CHECK(n == 128 && in_order);
 }
 
+/* İstisna altyapısı: int3 yakalanıp kaldığı yerden devam edilebiliyor mu?
+ * Sembol tablosu: bilinen bir fonksiyonun adresi doğru ada çözülüyor mu? */
+static void test_cpu(void)
+{
+    uint32_t before = arch_breakpoint_count();
+    arch_breakpoint();                       /* Dönmezse test zaten burada takılır */
+    CHECK(arch_breakpoint_count() == before + 1);
+    arch_breakpoint();
+    CHECK(arch_breakpoint_count() == before + 2);
+
+    uint64_t off = 99;
+    const char *name = ksym_lookup((uint64_t)(uintptr_t)selftest_run, &off);
+    CHECK(name != NULL && strcmp(name, "selftest_run") == 0 && off == 0);
+    name = ksym_lookup((uint64_t)(uintptr_t)selftest_run + 5, &off);
+    CHECK(name != NULL && strcmp(name, "selftest_run") == 0 && off == 5);
+    CHECK(ksym_lookup(0x1000, &off) == NULL);   /* Çekirdeğin dışı */
+}
+
 bool selftest_run(void)
 {
     total = failed = 0;
@@ -218,6 +238,7 @@ bool selftest_run(void)
     test_utf8();
     test_font();
     test_keyboard_queue();
+    test_cpu();
     kprintf("selftest: %d/%d basarili\n", total - failed, total);
     return failed == 0;
 }
