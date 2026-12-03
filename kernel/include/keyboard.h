@@ -81,7 +81,7 @@ struct key_event {
 /* Kuyruktaki tuş kodlarını çözer ve bir sonraki tuş olayını *ev'e yazar.
  * Yalnızca BASMA olayları döner; Shift gibi değiştiriciler ve bırakmalar
  * iç durumda tutulur. Olay yoksa false döner, beklemez.
- * (Görev Y1-Y3; bu PR'da yalnızca bildirimi var.) */
+ * Uygulaması: kernel/input/keyboard.c (görev Y1-Y3). */
 bool keyboard_read_event(struct key_event *ev);
 
 #endif /* KERNEL_KEYBOARD_H */
