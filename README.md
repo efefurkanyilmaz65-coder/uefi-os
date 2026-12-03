@@ -57,6 +57,7 @@ Kural: `kernel/` altındaki kod donanıma doğrudan dokunmaz; yalnızca
 | [docs/ADIM1_KLAVYE.md](docs/ADIM1_KLAVYE.md) | Girdi sistemi adım 1: PS/2'den tuş kodu okuma |
 | [docs/ADIM2_ORTAK_ARAYUZ.md](docs/ADIM2_ORTAK_ARAYUZ.md) | Adım 2: Efe ve Eylem'in kodları arasındaki ortak arayüz, tuş kuyruğu |
 | [docs/ADIM3_ISTISNALAR.md](docs/ADIM3_ISTISNALAR.md) | Adım 3: GDT, TSS, IDT, hata ekranı, fonksiyon adları ve çağrı yığını |
+| [docs/ADIM4_TURKCE_Q.md](docs/ADIM4_TURKCE_Q.md) | Adım 4: Türkçe Q düzeni, değiştirici tuşlar, keyboard_read_event |
 | [docs/PLAN_ASAMA5.md](docs/PLAN_ASAMA5.md) | Sıradaki iş: kesmeler, zamanlayıcı, Türkçe Q, komut satırı |
 | [docs/GITHUB.md](docs/GITHUB.md) | Depoyu kurma ve günlük çalışma akışı |
 
