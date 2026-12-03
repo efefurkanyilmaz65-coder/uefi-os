@@ -59,6 +59,61 @@ for ((i = 0; i < TIMEOUT; i++)); do
     sleep 1
 done
 
+# ---------------- Otomatik klavye testi (#23) ----------------
+# QEMU monitörünün sendkey komutuyla pangramı tuş tuş yazdırır ve seri logda
+# aynı cümlenin çıkıp çıkmadığına bakar. Tablodaki bir hata (ör. i ile ı'nın
+# yer değiştirmesi) gözle kaçabilir; bu test her çalıştırmada yakalar.
+#
+# QEMU tuşları ABD klavyesindeki YERİYLE adlandırır. Türkçe harf, aynı yerdeki
+# ABD tuşunun adıyla gönderilir (ş = semicolon, i = apostrophe, ı = i ...).
+PANGRAM="Pijamalı hasta yağız şoföre çabucak güvendi"
+KBD_READY="Klavye testi (Türkçe Q)"     # kernel/input/keyboard.c'nin yazdığı satır
+KBD_TIMEOUT=${KBD_TIMEOUT:-30}
+
+# Bir harfin QEMU tuş adı. Büyük harf için "shift-" öneki eklenir.
+tr_key() {
+    case "$1" in
+        " ") echo spc ;;
+        ı) echo i ;;            I) echo shift-i ;;
+        i) echo apostrophe ;;   İ) echo shift-apostrophe ;;
+        ğ) echo bracket_left ;; Ğ) echo shift-bracket_left ;;
+        ü) echo bracket_right ;; Ü) echo shift-bracket_right ;;
+        ş) echo semicolon ;;    Ş) echo shift-semicolon ;;
+        ö) echo comma ;;        Ö) echo shift-comma ;;
+        ç) echo dot ;;          Ç) echo shift-dot ;;
+        [a-z]) echo "$1" ;;
+        [A-Z]) echo "shift-${1,,}" ;;
+        *) return 1 ;;
+    esac
+}
+
+kbd_ok=0
+if [ $found -eq 1 ]; then
+    # Klavye döngüsü başlayana kadar bekle (bu satır gelmeden basılan tuşlar kaybolur).
+    for ((k = 0; k < KBD_TIMEOUT; k++)); do
+        grep -aqF "$KBD_READY" "$SERIAL_LOG" && break
+        sleep 1
+    done
+    sleep 1
+
+    # Harfleri tek tek dolaşmak için UTF-8 yerel ayarı gerekli (ş, ğ 2 bayt).
+    LC_ALL=C.UTF-8
+    for ((k = 0; k < ${#PANGRAM}; k++)); do
+        key=$(tr_key "${PANGRAM:k:1}") || { echo "Tuş adı bilinmiyor: '${PANGRAM:k:1}'"; break; }
+        echo "sendkey $key" >&3
+        sleep 0.15
+    done
+    echo "sendkey ret" >&3
+
+    # Banner'da da aynı cümle var: yalnızca klavye testi satırından SONRAsına bak.
+    for ((k = 0; k < KBD_TIMEOUT; k++)); do
+        if awk -v m="$KBD_READY" 'f; index($0, m) { f = 1 }' "$SERIAL_LOG" | grep -aqF "$PANGRAM"; then
+            kbd_ok=1; break
+        fi
+        sleep 1
+    done
+fi
+
 if [ $found -eq 1 ]; then
     sleep 2   # Framebuffer'ın güncellenmesi için kısa bir pay
     echo "screendump $SCREEN -f png" >&3
@@ -68,9 +123,14 @@ echo "quit" >&3
 exec 3>&-
 sleep 1
 
-if [ $found -eq 1 ]; then
+if [ $found -eq 1 ] && [ $kbd_ok -eq 1 ]; then
     echo "BAŞARILI: '$EXPECTED' seri port logunda görüldü (${i}s). Ekran görüntüsü: $SCREEN"
+    echo "BAŞARILI: klavye testi, '$PANGRAM' doğru yazıldı."
     exit 0
+elif [ $found -eq 1 ]; then
+    echo "BAŞARISIZ: klavye testi. Beklenen: '$PANGRAM'. Klavye testinden sonraki seri log:"
+    awk -v m="$KBD_READY" 'f; index($0, m) { f = 1 }' "$SERIAL_LOG" | tail -c 1000
+    exit 1
 else
     echo "BAŞARISIZ: ${TIMEOUT}s içinde yazı görülmedi. Seri log son satırlar:"
     tail -c 2000 "$SERIAL_LOG" 2>/dev/null || true
