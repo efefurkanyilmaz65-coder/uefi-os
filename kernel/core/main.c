@@ -11,15 +11,16 @@
 #include <stddef.h>
 #include <stdint.h>
 #include "boot_info.h"
+#include "boot_memory.h"
 #include "arch.h"
 #include "fb.h"
 #include "fbcon.h"
 #include "font.h"
 #include "keyboard.h"
 #include "kprintf.h"
-#include "line.h"
 #include "panic.h"
 #include "selftest.h"
+#include "shell.h"
 #include "demo.h"
 
 /* Linker script'in tanımladığı semboller. Değerleri yoktur, yalnızca
@@ -28,30 +29,6 @@ extern char __kernel_start[], __kernel_end[];
 extern char __bss_start[], __bss_end[];
 
 _Noreturn void kernel_main(struct boot_info *bi);
-
-static const char *mem_type_name(uint32_t type)
-{
-    switch (type) {
-    case MEM_USABLE:                 return "Usable";
-    case MEM_RESERVED:               return "Reserved";
-    case MEM_ACPI_RECLAIMABLE:       return "ACPI reclaimable";
-    case MEM_ACPI_NVS:               return "ACPI NVS";
-    case MEM_MMIO:                   return "MMIO";
-    case MEM_BAD:                    return "Bad";
-    case MEM_BOOTLOADER_RECLAIMABLE: return "Boot reclaimable";
-    case MEM_KERNEL:                 return "Kernel";
-    default:                         return "(bilinmeyen)";
-    }
-}
-
-/* Boyutu okunabilir birimle yazar (KiB / MiB). */
-static void print_size(uint64_t bytes)
-{
-    if (bytes >= 1024 * 1024)
-        kprintf("%6llu MiB", (unsigned long long)(bytes / (1024 * 1024)));
-    else
-        kprintf("%6llu KiB", (unsigned long long)(bytes / 1024));
-}
 
 static void print_boot_info(const struct boot_info *bi)
 {
@@ -69,25 +46,7 @@ static void print_boot_info(const struct boot_info *bi)
             fb->red_shift, fb->green_shift, fb->blue_shift,
             (unsigned long long)fb->base);
 
-    kprintf("\n--- Bellek haritasi (%llu bolge) ---\n",
-            (unsigned long long)bi->mem_region_count);
-    uint64_t usable = 0, reclaimable = 0;
-    for (uint64_t i = 0; i < bi->mem_region_count; i++) {
-        const struct mem_region *r = &bi->mem_map[i];
-        kprintf("%3llu  0x%016llx - 0x%016llx ", (unsigned long long)i,
-                (unsigned long long)r->base, (unsigned long long)(r->base + r->length));
-        print_size(r->length);
-        kprintf("  %s\n", mem_type_name(r->type));
-        if (r->type == MEM_USABLE)
-            usable += r->length;
-        else if (r->type == MEM_BOOTLOADER_RECLAIMABLE)
-            reclaimable += r->length;
-    }
-    kprintf("Usable           : ");
-    print_size(usable);
-    kprintf("\nBoot reclaimable : ");
-    print_size(reclaimable);
-    kprintf("\n");
+    boot_memory_print(bi, true);
 }
 
 /* Ekran konsolunu başlat: framebuffer + font → metin ızgarası. */
@@ -174,6 +133,5 @@ _Noreturn void kernel_main(struct boot_info *bi)
     }
 
     kprintf("\nSatır düzenleyici (Türkçe Q)\n");
-    for (;;)
-        line_read();  /* Y5'te tamamlanan satır komut ayrıştırıcıya verilecek. */
+    shell_run(bi);
 }

@@ -78,6 +78,15 @@ static struct cell blank_cell(void)
     return (struct cell){ blank_glyph, cur_fg, cur_bg };
 }
 
+static void clear_display(void)
+{
+    /* Ekranı ve hücre tablosunu aynı boş duruma getir. */
+    fb_clear(palette[cur_bg]);
+    for (uint32_t r = 0; r < rows; r++)
+        for (uint32_t c = 0; c < cols; c++)
+            cells[r][c] = blank_cell();
+}
+
 /* Tüm satırları bir yukarı kaydır, en alt satırı boşalt. */
 static void scroll_up(void)
 {
@@ -197,6 +206,10 @@ void fbcon_putc(char ch)
         } else if (b >= 0x40 && b <= 0x7E) {  /* Son bayt: komut harfi */
             if (b == 'm')
                 apply_sgr();
+            else if (b == 'J' && nparams == 1 && params[0] == 2)
+                clear_display();
+            else if (b == 'H' && nparams == 0)
+                cur_x = cur_y = 0;
             esc_state = ST_NORMAL;
         }
         /* Diğer baytlar ('?' gibi ara karakterler) yok sayılır. */
@@ -242,12 +255,7 @@ bool fbcon_init(void)
     bold = false;
     blank_glyph = (uint16_t)font_glyph_index(' ');
 
-    /* Ekranı ve hücre tablosunu aynı boş duruma getir. */
-    fb_clear(palette[COLOR_DEFAULT_BG]);
-    for (uint32_t r = 0; r < rows; r++)
-        for (uint32_t c = 0; c < cols; c++)
-            cells[r][c] = blank_cell();
-
+    clear_display();
     active = true;
     return true;
 }

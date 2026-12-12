@@ -9,7 +9,6 @@
 #include "keyboard.h"
 #include "string.h"
 
-#define LINE_CAPACITY 256
 #define HISTORY_CAPACITY 16
 #define PROMPT "> "
 
@@ -109,7 +108,7 @@ static void recall_line(struct line_buffer *line, const struct line_buffer *save
     redraw_suffix(line, 0, erase);
 }
 
-const char *line_read(void)
+char *line_read(void)
 {
     static struct line_buffer line;
     struct line_buffer draft;

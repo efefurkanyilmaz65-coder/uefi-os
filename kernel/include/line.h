@@ -2,8 +2,11 @@
 #ifndef KERNEL_LINE_H
 #define KERNEL_LINE_H
 
+#define LINE_CAPACITY 256  /* Sonlandırıcı '\0' dahil, bayt cinsinden. */
+
 /* Klavye başlatıldıktan sonra çağır. Enter ile tamamlanan satırı döndürür.
- * Metin, sonraki line_read çağrısına kadar geçerlidir. */
-const char *line_read(void);
+ * Metin bir sonraki çağrıya kadar geçerlidir ve yerinde ayrıştırılabilir.
+ * Geçmişte satırın ayrı bir kopyası tutulur. */
+char *line_read(void);
 
 #endif /* KERNEL_LINE_H */

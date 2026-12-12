@@ -7,9 +7,9 @@
  *   - \n \r \t \b, satır sonunda kaydırma
  *   - ANSI renk kodları (SGR): \033[0m sıfırla, \033[1m parlak,
  *     \033[30-37m / \033[90-97m yazı rengi, \033[40-47m / \033[100-107m zemin,
- *     \033[39m / \033[49m varsayılan renk. Diğer escape dizileri yok sayılır.
- * Aynı kodları seri terminal de anladığı için kprintf'te renk kullanmak
- * her iki çıkışta da çalışır.
+ *     \033[39m / \033[49m varsayılan renk.
+ *   - \033[2J ekranı temizler, \033[H yazma konumunu sol üste alır.
+ * Bu ANSI kodları seri terminalde de çalışır.
  */
 #ifndef KERNEL_FBCON_H
 #define KERNEL_FBCON_H
@@ -27,6 +27,7 @@
 #define ANSI_MAGENTA "\033[35m"
 #define ANSI_CYAN    "\033[36m"
 #define ANSI_WHITE   "\033[97m"
+#define ANSI_CLEAR   "\033[2J\033[H"
 
 /* fb_init ve font_load'dan sonra çağrılır; ekranı temizler. */
 bool fbcon_init(void);
