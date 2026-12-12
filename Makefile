@@ -107,6 +107,10 @@ KERNEL_CFLAGS := -nostdinc -isystem $(GCC_INCLUDE) -Iinclude -Ikernel/include -I
                  -fno-tree-loop-distribute-patterns \
                  $(KERNEL_ARCH_CFLAGS)
 
+# Düz "make" her zaman "all" hedefini derlesin. Aşağıdaki damga kuralları (crash.src,
+# demo.src) "all"dan önce tanımlandığı için bu satır olmasa varsayılan hedef onlar olurdu.
+.DEFAULT_GOAL := all
+
 # Gösterim için bilerek istisna üretmek: make run CRASH=ud  (de, ud, gp, pf, bp)
 # Değer değişince main.c yeniden derlensin diye bir damga dosyası kullanılır.
 CRASH ?=
@@ -117,6 +121,16 @@ $(BUILD_DIR)/crash.src: FORCE
 	@mkdir -p $(dir $@)
 	@echo '$(CRASH)' | cmp -s - $@ || echo '$(CRASH)' > $@
 $(BUILD_DIR)/kernel/kernel/core/main.o: $(BUILD_DIR)/crash.src
+
+# Grafik gösterimi: make run DEMO=kar  (dönen 3D kar tanesi, Esc ile konsola döner)
+DEMO ?=
+ifeq ($(DEMO),kar)
+$(BUILD_DIR)/kernel/kernel/core/main.o: KERNEL_CFLAGS += -DSNOW_DEMO
+endif
+$(BUILD_DIR)/demo.src: FORCE
+	@mkdir -p $(dir $@)
+	@echo '$(DEMO)' | cmp -s - $@ || echo '$(DEMO)' > $@
+$(BUILD_DIR)/kernel/kernel/core/main.o: $(BUILD_DIR)/demo.src
 
 # Kernel'e gömülen konsol fontu (PSF1/PSF2). Sistemin console-setup-linux paketinden
 # alınır, depoya kopyalanmaz. Lat15-Terminus16: 8x16, Türkçe harfler + kutu çizimi var.

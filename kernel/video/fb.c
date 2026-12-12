@@ -74,6 +74,33 @@ void fb_blit_mono(uint32_t x, uint32_t y, uint32_t w, uint32_t h,
     }
 }
 
+void fb_present(uint32_t x, uint32_t y, uint32_t w, uint32_t h,
+                const uint32_t *src, uint32_t src_stride)
+{
+    if (!fb_ready || x >= fb.width || y >= fb.height)
+        return;
+    uint32_t vis_w = w < fb.width - x ? w : fb.width - x;
+    uint32_t vis_h = h < fb.height - y ? h : fb.height - y;
+
+    /* QEMU ve çoğu PC'de framebuffer zaten 0x00RRGGBB (BGRX bayt sırası):
+     * o zaman satırları olduğu gibi kopyalarız, çeviri gerekmez. */
+    bool same = fb.red_shift == 16 && fb.green_shift == 8 && fb.blue_shift == 0 &&
+                fb.red_size == 8 && fb.green_size == 8 && fb.blue_size == 8;
+
+    for (uint32_t row = 0; row < vis_h; row++) {
+        const uint32_t *s = src + (size_t)row * src_stride;
+        volatile uint32_t *line =
+            (volatile uint32_t *)(uintptr_t)(fb.base + (uint64_t)(y + row) * fb.pitch) + x;
+        if (same) {
+            for (uint32_t col = 0; col < vis_w; col++)
+                line[col] = s[col];
+        } else {
+            for (uint32_t col = 0; col < vis_w; col++)
+                line[col] = fb_rgb((uint8_t)(s[col] >> 16), (uint8_t)(s[col] >> 8), (uint8_t)s[col]);
+        }
+    }
+}
+
 uint32_t fb_width(void)
 {
     return fb_ready ? fb.width : 0;

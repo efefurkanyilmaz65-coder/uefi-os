@@ -252,6 +252,15 @@ bool fbcon_init(void)
     return true;
 }
 
+void fbcon_redraw(void)
+{
+    if (!active)
+        return;
+    for (uint32_t r = 0; r < rows; r++)
+        for (uint32_t c = 0; c < cols; c++)
+            draw_cell(r, c);
+}
+
 uint32_t fbcon_cols(void)
 {
     return cols;
