@@ -34,6 +34,10 @@ bool fbcon_init(void);
 /* Konsola bir bayt verir (console.c çağırır). */
 void fbcon_putc(char c);
 
+/* Bütün hücreleri yeniden çizer. Ekranı başka bir şey (ör. grafik demosu)
+ * kullandıktan sonra yazı konsolunu geri getirmek için. */
+void fbcon_redraw(void);
+
 uint32_t fbcon_cols(void);
 uint32_t fbcon_rows(void);
 

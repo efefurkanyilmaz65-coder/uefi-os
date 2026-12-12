@@ -27,6 +27,12 @@ void fb_clear(uint32_t color);
 void fb_blit_mono(uint32_t x, uint32_t y, uint32_t w, uint32_t h,
                   const uint8_t *bitmap, uint32_t stride, uint32_t fg, uint32_t bg);
 
+/* RAM'de hazırlanmış bir görüntüyü ekrana kopyalar (çift tampon). src'deki
+ * pikseller 0x00RRGGBB biçimindedir; framebuffer'ın biçimi farklıysa her piksel
+ * çevrilir. src_stride: src'de bir satırın PİKSEL sayısı. Taşan kısım kırpılır. */
+void fb_present(uint32_t x, uint32_t y, uint32_t w, uint32_t h,
+                const uint32_t *src, uint32_t src_stride);
+
 uint32_t fb_width(void);
 uint32_t fb_height(void);
 

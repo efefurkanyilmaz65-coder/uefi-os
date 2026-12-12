@@ -19,6 +19,7 @@
 #include "kprintf.h"
 #include "panic.h"
 #include "selftest.h"
+#include "demo.h"
 
 /* Linker script'in tanımladığı semboller. Değerleri yoktur, yalnızca
  * ADRESLERİ anlamlıdır: &__kernel_start kernel'in ilk baytının adresidir. */
@@ -159,6 +160,11 @@ _Noreturn void kernel_main(struct boot_info *bi)
     /* make run CRASH=ud gibi derlendiyse: istisna ekranını göstermek için bilerek hata üret. */
     kprintf("\nCRASH=%s: bilerek istisna üretiliyor...\n", CRASH_TEST);
     arch_crash_test(CRASH_TEST);
+#endif
+
+#ifdef SNOW_DEMO
+    /* make run DEMO=kar ile derlendiyse: dönen 3D kar tanesi. Esc ile buraya döner. */
+    snowflake_demo();
 #endif
 
     /* Girdi sistemi, adım 1: klavyeden gelen tuş kodlarını ekrana bas.

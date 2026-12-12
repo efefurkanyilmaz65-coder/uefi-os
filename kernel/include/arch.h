@@ -56,4 +56,13 @@ uint32_t arch_breakpoint_count(void);
  * make run CRASH=ud gibi kullanılır. */
 void arch_crash_test(const char *kind);
 
+/* İşlemcinin serbest çalışan sayacı (x86_64: rdtsc). Süre ölçmek için iki okuma
+ * arasındaki fark arch_cycles_per_second()'a bölünür. Zamanlayıcı (E5) kesmesi
+ * gerektirmez; animasyon ve ölçüm için kullanılır. */
+uint64_t arch_cycles(void);
+
+/* arch_cycles'ın saniyede kaç arttığı. İlk çağrıda ~10 ms ölçülür (x86_64: PIT
+ * kanal 2 ile, yoklamayla), sonra hep aynı değer döner. */
+uint64_t arch_cycles_per_second(void);
+
 #endif /* KERNEL_ARCH_H */
