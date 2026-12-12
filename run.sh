@@ -120,6 +120,8 @@ if [ $found -eq 1 ]; then
     send_key up                # Geçmişte satır, ayrıştırılmadan önceki hâliyle kalmalı.
     send_key ret
     send_line "help help help"
+    send_line "echo  merhaba  dünya"
+    send_line "about"
 
     # Komut ve yanıtlar sırayla gelmeli. Boş ve yalnızca boşluk içeren
     # satırlar için bir sonraki istem dışında çıktı beklenmez.
@@ -129,7 +131,9 @@ if [ $found -eq 1 ]; then
         "> " ">   " \
         "> $help_line" "$help_output" \
         "> $help_line" "$help_output" \
-        "> help help help" "Kullanım: help [komut]")
+        "> help help help" "Kullanım: help [komut]" \
+        "> echo  merhaba  dünya" "merhaba dünya" \
+        "> about" "UEFI OS — 64 bit, sıfırdan yazılan bir işletim sistemi.")
     for ((k = 0; k < KBD_TIMEOUT; k++)); do
         output=$(awk -v m="$KBD_READY" 'f; index($0, m) { f = 1 }' "$SERIAL_LOG" | tr -d '\r')
         if [[ $output == *"$expected"* ]]; then
@@ -151,7 +155,7 @@ sleep 1
 if [ $found -eq 1 ] && [ $kbd_ok -eq 1 ]; then
     echo "BAŞARILI: '$EXPECTED' seri port logunda görüldü (${i}s). Ekran görüntüsü: $SCREEN"
     echo "BAŞARILI: klavye testi, '$PANGRAM' doğru yazıldı."
-    echo "BAŞARILI: komut ayrıştırma, tablo, bilinmeyen komut ve geçmiş testi."
+    echo "BAŞARILI: komut ayrıştırma, bilinmeyen komut, geçmiş, help, echo ve about testleri."
     exit 0
 elif [ $found -eq 1 ]; then
     echo "BAŞARISIZ: klavye veya komut testi. Düzenleyiciden sonraki seri log:"
