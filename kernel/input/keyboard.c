@@ -331,9 +331,8 @@ bool keyboard_read_event(struct key_event *ev)
  *
  * Basılan tuşları çözülmüş hâliyle ekrana yazar: harfler metin olarak,
  * Enter yeni satır, Backspace son karakteri siler, diğer özel tuşlar
- * köşeli parantez içinde adıyla. Komut satırı (Y5) gelince main.c'de
- * onunla değiştirilecek. kprintf seri porta da yazdığı için aynı metin
- * seri logda görünür; otomatik klavye testi (#23) bunu arayacak.
+ * köşeli parantez içinde adıyla. kprintf seri porta da yazdığı için
+ * aynı metin seri logda görünür. Açılışta Y4 satır düzenleyicisi çalışır.
  */
 
 /* Özel tuşun ekranda gösterilecek adı. */

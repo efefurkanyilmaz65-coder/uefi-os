@@ -67,7 +67,7 @@ done
 # QEMU tuşları ABD klavyesindeki YERİYLE adlandırır. Türkçe harf, aynı yerdeki
 # ABD tuşunun adıyla gönderilir (ş = semicolon, i = apostrophe, ı = i ...).
 PANGRAM="Pijamalı hasta yağız şoföre çabucak güvendi"
-KBD_READY="Klavye testi (Türkçe Q)"     # kernel/input/keyboard.c'nin yazdığı satır
+KBD_READY="Satır düzenleyici (Türkçe Q)"  # kernel/core/main.c'nin yazdığı satır
 KBD_TIMEOUT=${KBD_TIMEOUT:-30}
 
 # Bir harfin QEMU tuş adı. Büyük harf için "shift-" öneki eklenir.
@@ -91,7 +91,7 @@ kbd_ok=0
 if [ $found -eq 1 ]; then
     # Klavye döngüsü başlayana kadar bekle (bu satır gelmeden basılan tuşlar kaybolur).
     for ((k = 0; k < KBD_TIMEOUT; k++)); do
-        grep -aqF "$KBD_READY" "$SERIAL_LOG" && break
+        awk -v m="$KBD_READY" 'f; index($0, m) { f = 1 }' "$SERIAL_LOG" | grep -aqFx '> ' && break
         sleep 1
     done
     sleep 1
@@ -105,9 +105,9 @@ if [ $found -eq 1 ]; then
     done
     echo "sendkey ret" >&3
 
-    # Banner'da da aynı cümle var: yalnızca klavye testi satırından SONRAsına bak.
+    # Banner'da da aynı cümle var: düzenleyicide Enter ile biten satırı ara.
     for ((k = 0; k < KBD_TIMEOUT; k++)); do
-        if awk -v m="$KBD_READY" 'f; index($0, m) { f = 1 }' "$SERIAL_LOG" | grep -aqF "$PANGRAM"; then
+        if awk -v m="$KBD_READY" 'f; index($0, m) { f = 1 }' "$SERIAL_LOG" | tr -d '\r' | grep -aqFx "> $PANGRAM"; then
             kbd_ok=1; break
         fi
         sleep 1
@@ -128,7 +128,7 @@ if [ $found -eq 1 ] && [ $kbd_ok -eq 1 ]; then
     echo "BAŞARILI: klavye testi, '$PANGRAM' doğru yazıldı."
     exit 0
 elif [ $found -eq 1 ]; then
-    echo "BAŞARISIZ: klavye testi. Beklenen: '$PANGRAM'. Klavye testinden sonraki seri log:"
+    echo "BAŞARISIZ: klavye testi. Beklenen: '$PANGRAM'. Düzenleyiciden sonraki seri log:"
     awk -v m="$KBD_READY" 'f; index($0, m) { f = 1 }' "$SERIAL_LOG" | tail -c 1000
     exit 1
 else

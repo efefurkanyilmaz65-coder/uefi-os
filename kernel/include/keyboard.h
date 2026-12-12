@@ -42,8 +42,7 @@ uint32_t keyboard_dropped(void);
  * E7 bitince ana döngüden bu çağrı kaldırılır. */
 void keyboard_poll(void);
 
-/* Adım 1'in testi: tuş kodlarını ekrana basar. Geri dönmez.
- * Komut satırı (Y5) gelince main.c'de onunla değiştirilecek. */
+/* Klavye tanı döngüsü: çözülmüş tuş olaylarını ekrana basar. Geri dönmez. */
 _Noreturn void keyboard_scancode_test(void);
 
 /* ---------------- Çözülmüş tuşlar (Y1-Y3, Eylem yazacak) ---------------- */
