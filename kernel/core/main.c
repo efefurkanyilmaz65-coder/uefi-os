@@ -17,6 +17,7 @@
 #include "font.h"
 #include "keyboard.h"
 #include "kprintf.h"
+#include "line.h"
 #include "panic.h"
 #include "selftest.h"
 #include "demo.h"
@@ -167,7 +168,12 @@ _Noreturn void kernel_main(struct boot_info *bi)
     snowflake_demo();
 #endif
 
-    /* Girdi sistemi, adım 1: klavyeden gelen tuş kodlarını ekrana bas.
-     * Bu fonksiyon geri dönmez (sonsuz döngüde tuş bekler). */
-    keyboard_scancode_test();
+    if (!keyboard_init()) {
+        kprintf("Klavye denetleyicisi cevap vermedi.\n");
+        arch_halt();
+    }
+
+    kprintf("\nSatır düzenleyici (Türkçe Q)\n");
+    for (;;)
+        line_read();  /* Y5'te tamamlanan satır komut ayrıştırıcıya verilecek. */
 }
