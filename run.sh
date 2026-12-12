@@ -87,6 +87,20 @@ tr_key() {
     esac
 }
 
+send_key() {
+    echo "sendkey $1" >&3
+    sleep 0.15
+}
+
+send_line() {
+    local line=$1 key i
+    for ((i = 0; i < ${#line}; i++)); do
+        key=$(tr_key "${line:i:1}") || { echo "Tuş adı bilinmiyor: '${line:i:1}'"; return 1; }
+        send_key "$key"
+    done
+    send_key ret
+}
+
 kbd_ok=0
 if [ $found -eq 1 ]; then
     # Klavye döngüsü başlayana kadar bekle (bu satır gelmeden basılan tuşlar kaybolur).
@@ -98,16 +112,27 @@ if [ $found -eq 1 ]; then
 
     # Harfleri tek tek dolaşmak için UTF-8 yerel ayarı gerekli (ş, ğ 2 bayt).
     LC_ALL=C.UTF-8
-    for ((k = 0; k < ${#PANGRAM}; k++)); do
-        key=$(tr_key "${PANGRAM:k:1}") || { echo "Tuş adı bilinmiyor: '${PANGRAM:k:1}'"; break; }
-        echo "sendkey $key" >&3
-        sleep 0.15
-    done
-    echo "sendkey ret" >&3
+    help_line="  help   help  "
+    send_line "$PANGRAM"
+    send_line ""
+    send_line "  "
+    send_line "$help_line"
+    send_key up                # Geçmişte satır, ayrıştırılmadan önceki hâliyle kalmalı.
+    send_key ret
+    send_line "help help help"
 
-    # Banner'da da aynı cümle var: düzenleyicide Enter ile biten satırı ara.
+    # Komut ve yanıtlar sırayla gelmeli. Boş ve yalnızca boşluk içeren
+    # satırlar için bir sonraki istem dışında çıktı beklenmez.
+    help_output="help - Kullanılabilir komutları gösterir."
+    expected=$(printf '%s\n' \
+        "> $PANGRAM" "Komut bulunamadı. help yazın." \
+        "> " ">   " \
+        "> $help_line" "$help_output" \
+        "> $help_line" "$help_output" \
+        "> help help help" "Kullanım: help [komut]")
     for ((k = 0; k < KBD_TIMEOUT; k++)); do
-        if awk -v m="$KBD_READY" 'f; index($0, m) { f = 1 }' "$SERIAL_LOG" | tr -d '\r' | grep -aqFx "> $PANGRAM"; then
+        output=$(awk -v m="$KBD_READY" 'f; index($0, m) { f = 1 }' "$SERIAL_LOG" | tr -d '\r')
+        if [[ $output == *"$expected"* ]]; then
             kbd_ok=1; break
         fi
         sleep 1
@@ -126,9 +151,10 @@ sleep 1
 if [ $found -eq 1 ] && [ $kbd_ok -eq 1 ]; then
     echo "BAŞARILI: '$EXPECTED' seri port logunda görüldü (${i}s). Ekran görüntüsü: $SCREEN"
     echo "BAŞARILI: klavye testi, '$PANGRAM' doğru yazıldı."
+    echo "BAŞARILI: komut ayrıştırma, tablo, bilinmeyen komut ve geçmiş testi."
     exit 0
 elif [ $found -eq 1 ]; then
-    echo "BAŞARISIZ: klavye testi. Beklenen: '$PANGRAM'. Düzenleyiciden sonraki seri log:"
+    echo "BAŞARISIZ: klavye veya komut testi. Düzenleyiciden sonraki seri log:"
     awk -v m="$KBD_READY" 'f; index($0, m) { f = 1 }' "$SERIAL_LOG" | tail -c 1000
     exit 1
 else

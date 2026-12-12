@@ -17,9 +17,9 @@
 #include "font.h"
 #include "keyboard.h"
 #include "kprintf.h"
-#include "line.h"
 #include "panic.h"
 #include "selftest.h"
+#include "shell.h"
 #include "demo.h"
 
 /* Linker script'in tanımladığı semboller. Değerleri yoktur, yalnızca
@@ -174,6 +174,5 @@ _Noreturn void kernel_main(struct boot_info *bi)
     }
 
     kprintf("\nSatır düzenleyici (Türkçe Q)\n");
-    for (;;)
-        line_read();  /* Y5'te tamamlanan satır komut ayrıştırıcıya verilecek. */
+    shell_run();
 }
