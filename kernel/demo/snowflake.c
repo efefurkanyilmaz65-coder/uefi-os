@@ -34,10 +34,9 @@
 
 /* ------------------------------------------------------------------ tampon */
 
-#define MAX_W 1280              /* Tampon en fazla bu kadar; ekran büyükse ortalanır */
-#define MAX_H 800
-
-static uint32_t frame[MAX_W * MAX_H];   /* 0x00RRGGBB, ~4 MiB (.bss) */
+#define MAX_W DEMO_MAX_W        /* Tampon en fazla bu kadar; ekran büyükse ortalanır */
+#define MAX_H DEMO_MAX_H
+#define frame demo_frame        /* Ortak tampon (canvas.c), piyano ile paylaşılır */
 static uint32_t view_w, view_h;         /* Kullanılan alan */
 
 #define RGB(r, g, b) (((uint32_t)(r) << 16) | ((uint32_t)(g) << 8) | (uint32_t)(b))
