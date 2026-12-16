@@ -25,8 +25,29 @@ OVMF_VARS=$BUILD/OVMF_VARS_4M.fd
 # WSL2'de /dev/kvm var ama kullanıcı 'kvm' grubunda değilse yazılamaz → TCG. // kvm ve TCG: QEMU'nun iki farklı hızlandırma modu. KVM, Linux çekirdeği tarafından sağlanan donanım hızlandırmasıdır ve sanal makinelerin daha hızlı çalışmasını sağlar. TCG (Tiny Code Generator), yazılım tabanlı bir emülasyon yöntemidir ve donanım hızlandırması yoksa kullanılır.
 if [ -w /dev/kvm ]; then ACCEL=kvm; else ACCEL=tcg; fi
 
+# Ses: PC hoparlörü (piyano komutu). QEMU hoparlörün sesini bir ses sürücüsüne
+# vermezse piyano sessiz çalışır. WSL2'de WSLg bir PulseAudio sunucusu sağlar
+# (PULSE_SERVER). SES=yok ile kapatılır, SES=alsa / SES=sdl ile başka sürücü denenir.
+# Testte (make test) ses hep kapalı.
+SES=${SES:-otomatik}
+if [ "${1:-}" = "--test" ]; then SES=yok; fi
+if [ "$SES" = otomatik ]; then
+    if [ -n "${PULSE_SERVER:-}" ] || [ -S "${XDG_RUNTIME_DIR:-/nonexistent}/pulse/native" ]; then
+        SES=pa
+    else
+        SES=yok
+    fi
+fi
+MACHINE=q35
+AUDIO_ARGS=()
+if [ "$SES" != yok ]; then
+    MACHINE="q35,pcspk-audiodev=ses"          # Hoparlörü "ses" adlı ses çıkışına bağla
+[ "$SES" = pa ] && SES="pa,out.latency=20000,out.buffer-length=20000,timer-period=2000"  # WSLg ses gecikmesini azaltir
+    AUDIO_ARGS=(-audiodev "$SES,id=ses")
+fi
+
 QEMU_ARGS=(
-    -machine q35 -accel "$ACCEL" -m 256M  # Q35 anakart modeli, 256 MB RAM
+    -machine "$MACHINE" -accel "$ACCEL" -m 256M  # Q35 anakart modeli, 256 MB RAM
     # pflash: OVMF'yi gerçek bir anakarttaki flash çipi gibi bağla.
     -drive if=pflash,format=raw,unit=0,readonly=on,file="$OVMF_CODE"   # OVMF kodu salt okunur
     -drive if=pflash,format=raw,unit=1,file="$OVMF_VARS"               # OVMF değişkenleri yazılabilir
@@ -35,9 +56,11 @@ QEMU_ARGS=(
     -drive file=fat:rw:"$ESP",format=raw        # ESP klasörünü FAT sürücüsü olarak bağla
     -net none        # Ağdan (PXE) boot denemesini kapat, açılış hızlansın
 )
+QEMU_ARGS+=("${AUDIO_ARGS[@]}")
 
 if [ "${1:-}" != "--test" ]; then
     # Pencereli mod. Seri port çıktısı (OVMF konsolu yansıtır) terminale gelir.
+    echo "Ses (PC hoparlörü): $SES"
     exec qemu-system-x86_64 "${QEMU_ARGS[@]}" -serial stdio
 fi
 

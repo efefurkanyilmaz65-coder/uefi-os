@@ -1,7 +1,7 @@
 # Grafik gösterimi: Dönen 3D kar tanesi
 
 **Tarih:** 12.12.2026
-**Çalıştırmak için:** `make run DEMO=kar`
+**Çalıştırmak için:** komut satırında `kar` yazın (ya da `make run DEMO=kar` ile açılışta doğrudan açın)
 **Tuşlar:** oklar döndürür, `+` / `-` yakınlaştırır, boşluk dönmeyi durdurur, Esc konsola döner.
 
 Ekran kartı sürücüsü yok, OpenGL yok, işletim sistemi yok; ekranda dönen bir kar tanesi var.
@@ -122,5 +122,5 @@ Bilinen sınırlar:
 ## 8. Sıradaki fikirler
 
 - Efe'nin zamanlayıcısı (E5) gelince `arch_wait_for_interrupt` gerçekten uyuyacak (şu an `pause`).
-- Komut satırı (Y5) gelince `DEMO=kar` yerine `kar` komutu.
+- ~~Komut satırı (Y5) gelince `DEMO=kar` yerine `kar` komutu.~~ Yapıldı: `kar` komutu.
 - Yüzeyleri boyamak ve ışıklandırmak; çok çekirdekle çizip FPS artışını göstermek.

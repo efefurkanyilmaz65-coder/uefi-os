@@ -65,4 +65,21 @@ uint64_t arch_cycles(void);
  * kanal 2 ile, yoklamayla), sonra hep aynı değer döner. */
 uint64_t arch_cycles_per_second(void);
 
+/* PC hoparlörü (x86_64: PIT kanal 2, kare dalga). Frekans yüzde bir Hz
+ * cinsindendir (44000 = 440 Hz); kesirli notalar da doğru çıkar.
+ * arch_speaker_tone sesi başlatır ve kullanılan PIT bölenini döndürür
+ * (gerçek frekans = 1193182 / bölen). 0 verilirse susar. */
+uint32_t arch_speaker_tone(uint32_t centi_hz);
+uint32_t arch_speaker_divisor(uint32_t centi_hz);  /* Ses çıkarmadan yalnızca hesaplar */
+void arch_speaker_off(void);
+
+/* Hoparlör sinyalinin o anki seviyesi (x86_64: port 0x61 bit 5, PIT kanal 2
+ * çıkışı). Yazılan frekansın gerçekten üretildiğini ölçmek için okunur. */
+bool arch_speaker_level(void);
+
+/* Son arch_speaker_tone çağrısının yaptığı port yazmaları, sırayla (gösterim
+ * için: hangi porta hangi bayt). Kaç tane yazıldığını döndürür. */
+struct arch_io_write { uint16_t port; uint8_t value; };
+int arch_speaker_trace(struct arch_io_write *out, int max);
+
 #endif /* KERNEL_ARCH_H */
