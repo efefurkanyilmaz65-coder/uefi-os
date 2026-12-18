@@ -119,6 +119,12 @@ static void command_piyano(const struct command_args *args)
         piano_demo();
 }
 
+static void command_oyun(const struct command_args *args)
+{
+    if (require_no_args(args))
+        bughunt_demo();
+}
+
 static void command_crash(const struct command_args *args)
 {
     if (args->argc == 2) {
@@ -146,6 +152,7 @@ static const struct shell_command commands[] = {
     { "color",  command_color,  "color <renk> ile yazı rengini değiştirir." },
     { "crash",  command_crash,  "crash <div0|ud|pf> ile istisna ekranını gösterir." },
     { "kar",    command_kar,    "Dönen 3D kar tanesini açar (Esc ile döner)." },
+    { "oyun",   command_oyun,   "Böcek Avı: WASD ile yürü, oklarla ateş et (Esc ile döner)." },
     { "piyano", command_piyano, "PIT ve PC hoparlörüyle piyano; frekansı geri ölçer (Esc ile döner)." },
 };
 static const char unknown_command[] = "Komut bulunamadı. help yazın.\n";

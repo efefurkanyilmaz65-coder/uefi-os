@@ -125,6 +125,7 @@ send_line() {
 }
 
 kbd_ok=0
+game_ok=0
 if [ $found -eq 1 ]; then
     # Klavye döngüsü başlayana kadar bekle (bu satır gelmeden basılan tuşlar kaybolur).
     for ((k = 0; k < KBD_TIMEOUT; k++)); do
@@ -164,6 +165,22 @@ if [ $found -eq 1 ]; then
         fi
         sleep 1
     done
+
+    # Oyun: komutla açılmalı, başlık ekranından oyuna geçmeli ve Esc ile
+    # konsola dönmeli. Çıkışta seri porta özet satırı yazılır.
+    if [ $kbd_ok -eq 1 ]; then
+        send_line "oyun"
+        sleep 2
+        send_key ret
+        sleep 1
+        send_key esc
+        for ((k = 0; k < KBD_TIMEOUT; k++)); do
+            if grep -aqF "Böcek Avı kapatıldı" "$SERIAL_LOG"; then
+                game_ok=1; break
+            fi
+            sleep 1
+        done
+    fi
 fi
 
 if [ $found -eq 1 ]; then
@@ -175,13 +192,14 @@ echo "quit" >&3
 exec 3>&-
 sleep 1
 
-if [ $found -eq 1 ] && [ $kbd_ok -eq 1 ]; then
+if [ $found -eq 1 ] && [ $kbd_ok -eq 1 ] && [ $game_ok -eq 1 ]; then
     echo "BAŞARILI: '$EXPECTED' seri port logunda görüldü (${i}s). Ekran görüntüsü: $SCREEN"
     echo "BAŞARILI: klavye testi, '$PANGRAM' doğru yazıldı."
     echo "BAŞARILI: komut ayrıştırma, bilinmeyen komut, geçmiş, help, echo ve about testleri."
+    echo "BAŞARILI: oyun komutu açıldı, oyuna geçildi ve Esc ile konsola dönüldü."
     exit 0
 elif [ $found -eq 1 ]; then
-    echo "BAŞARISIZ: klavye veya komut testi. Düzenleyiciden sonraki seri log:"
+    echo "BAŞARISIZ: klavye, komut veya oyun testi. Düzenleyiciden sonraki seri log:"
     awk -v m="$KBD_READY" 'f; index($0, m) { f = 1 }' "$SERIAL_LOG" | tail -c 1000
     exit 1
 else
