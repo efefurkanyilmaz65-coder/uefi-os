@@ -134,5 +134,6 @@ _Noreturn void kernel_main(struct boot_info *bi)
     }
 
     kprintf("\nSatır düzenleyici (Türkçe Q)\n");
+    kprintf("Bütün gösterimler, müzik ve oyun için: " ANSI_BOLD ANSI_CYAN "menü" ANSI_RESET "\n");
     shell_run(bi);
 }
