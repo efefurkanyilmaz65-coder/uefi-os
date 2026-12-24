@@ -77,6 +77,22 @@ static void command_reboot(const struct command_args *args)
         arch_reboot();
 }
 
+static void command_tarih(const struct command_args *args)
+{
+    if (!require_no_args(args))
+        return;
+
+    struct arch_datetime now;
+    if (!arch_rtc_read(&now)) {
+        kprintf("Tarih ve saat okunamadı.\n");
+        return;
+    }
+
+    kprintf("%02u.%02u.%04u %02u:%02u:%02u\n",
+            (unsigned)now.day, (unsigned)now.month, (unsigned)now.year,
+            (unsigned)now.hour, (unsigned)now.minute, (unsigned)now.second);
+}
+
 static void command_color(const struct command_args *args)
 {
     static const struct {
@@ -148,6 +164,7 @@ static const struct shell_command commands[] = {
     { "about",  command_about,  "UEFI OS hakkında bilgi verir." },
     { "mem",    command_mem,    "Önyükleme bellek özetini gösterir." },
     { "uptime", command_uptime, "Çalışma süresini gösterir." },
+    { "tarih",  command_tarih,  "Donanım saatinden tarih ve saati gösterir." },
     { "reboot", command_reboot, "Sistemi yeniden başlatır." },
     { "color",  command_color,  "color <renk> ile yazı rengini değiştirir." },
     { "crash",  command_crash,  "crash <div0|ud|pf> ile istisna ekranını gösterir." },
