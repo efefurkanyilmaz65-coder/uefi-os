@@ -81,6 +81,7 @@ Böylece iki kişi aynı anda çalışırken aynı satırlara dokunmaz.
 | [docs/DEMO_OLUMSUZ.md](docs/DEMO_OLUMSUZ.md) | Ölümsüz: istisnalardan sonra kaldığı yerden devam eden çekirdek (`ölümsüz` komutu) |
 | [docs/DEMO_AGIRCEKIM.md](docs/DEMO_AGIRCEKIM.md) | Ağır çekim: işlemciyi TF bitiyle komut komut durdurma (`ağırçekim` komutu) |
 | [docs/DEMO_CEKIRDEKLER.md](docs/DEMO_CEKIRDEKLER.md) | Çekirdekler: diğer işlemci çekirdeklerini uyandırıp birlikte çizdirme (`çekirdekler` komutu) |
+| [docs/DEMO_DERLE.md](docs/DEMO_DERLE.md) | Derle: yazılan formülü canlı makine koduna çevirme (`derle` komutu) |
 | [docs/PLAN_ASAMA5.md](docs/PLAN_ASAMA5.md) | Sıradaki iş: kesmeler, zamanlayıcı, Türkçe Q, komut satırı |
 | [docs/GITHUB.md](docs/GITHUB.md) | Depoyu kurma ve günlük çalışma akışı |
 

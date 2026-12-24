@@ -134,7 +134,11 @@ int step_describe(uint64_t pc, const char **name, const char **meaning)
     else if (op == 0xEB || op == 0xE9)     { *name = "jmp";  *meaning = "atla";      branch = op == 0xEB ? 2 : 5; }
     else if (op == 0xE8)                   { *name = "call"; *meaning = "fonksiyonu çağır"; branch = 5; }
     else if (op == 0xC3)                   { *name = "ret";  *meaning = "çağırana dön";     branch = 1; }
-    else if (op == 0xFE || op == 0xFF) {
+    else if (op == 0xFF && p[1] >= 0xD0 && p[1] <= 0xD7) {     /* Adres register'da */
+        *name = "call";
+        *meaning = "fonksiyonu çağır";
+        branch = 2;
+    } else if (op == 0xFE || op == 0xFF) {
         *name = group == 0 ? "inc" : group == 1 ? "dec" : "?";
         *meaning = group == 0 ? "bir artır" : group == 1 ? "bir azalt" : "";
     } else {

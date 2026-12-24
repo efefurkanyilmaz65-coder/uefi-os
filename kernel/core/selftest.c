@@ -14,6 +14,7 @@
 #include "timer.h"
 #include "utf8.h"
 #include "font.h"
+#include "formula.h"
 #include "keyboard.h"
 #include "arch.h"
 #include "ksym.h"
@@ -250,6 +251,29 @@ static void test_step(void)
     CHECK(steps_seen == STEP_SAMPLE_COUNT + 1);
 }
 
+/* Formül derleyicisi: üretilen makine kodu, C'nin hesabıyla aynı sonucu veriyor mu? */
+static int formula(const char *text)
+{
+    static struct jit_code code;
+    int error_at;
+    jit_function f = formula_compile(text, &code, &error_at);
+    return f ? f(10, 6, 2) : -999999;       /* x = 10, y = 6, t = 2 */
+}
+
+static void test_formula(void)
+{
+    CHECK(formula("1+2*3") == 7);
+    CHECK(formula("(1+2)*3") == 9);
+    CHECK(formula("20-5-3") == 12);                     /* Soldan sağa */
+    CHECK(formula("x*x-y/4%5+t") == 101);
+    CHECK(formula("x^y&t|16") == ((10 ^ (6 & 2)) | 16));
+    CHECK(formula("-x*(y-t)") == -40);
+    CHECK(formula("-7/2") == -3 && formula("-7%4") == -3);
+    CHECK(formula("x/0") == 0 && formula("x%(y-6)") == 0);
+    CHECK(formula("sin(64)") == 128 && formula("sin(0-64)") == -128 && formula("sin(128)") == 0);
+    CHECK(formula("1+") == -999999 && formula("(x") == -999999 && formula("x y") == -999999);
+}
+
 /* Zamanlayıcı: 50 ms'lik uyku, TSC ile ölçülünce de en az 50 ms mi? */
 static void test_timer(void)
 {
@@ -273,6 +297,7 @@ bool selftest_run(void)
     test_cpu();
     test_timer();
     test_step();
+    test_formula();
     kprintf("selftest: %d/%d basarili\n", total - failed, total);
     return failed == 0;
 }
