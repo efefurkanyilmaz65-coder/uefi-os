@@ -59,6 +59,10 @@ _Noreturn void arch_reboot(void);
 void arch_breakpoint(void);
 uint32_t arch_breakpoint_count(void);
 
+/* Donanım kesmesi dağıtımını sınar: kayıtlı fonksiyon çağrılıyor mu, sahte
+ * kesmeler (x86_64: IRQ7/15) yok sayılıyor mu? */
+bool arch_irq_selftest(void);
+
 /* Gösterim için bilerek istisna üretir: "de" sıfıra bölme, "ud" geçersiz komut,
  * "gp" genel koruma, "pf" sayfa hatası, "bp" kesme noktası (devam edilir).
  * make run CRASH=ud gibi kullanılır. */

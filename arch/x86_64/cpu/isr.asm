@@ -1,4 +1,4 @@
-; isr.asm — İşlemci istisnalarının (vektör 0-31) giriş kodları (x86_64)
+; isr.asm — İstisnaların (vektör 0-31) ve donanım kesmelerinin (32-47) giriş kodları (x86_64)
 ;
 ; Bir istisna olduğunda işlemci şunu yapar (Intel SDM 3A, 6.14):
 ;   1) Gerekirse yığını değiştirir (IST), yığını 16 bayta hizalar
@@ -14,8 +14,9 @@
 bits 64
 
 section .text
-extern exception_dispatch
+extern interrupt_dispatch
 global isr_table
+global isr_apic_spurious
 
 ; Hata kodu KOYMAYAN istisna: önce sahte hata kodu 0, sonra vektör no.
 %macro ISR_NO_ERR 1
@@ -65,6 +66,17 @@ ISR_ERR    29   ; #VC
 ISR_ERR    30   ; #SX
 ISR_NO_ERR 31
 
+; IRQ 0-15 (PIC, vektör 32-47). Donanım kesmeleri hata kodu itmez.
+%assign i 32
+%rep 16
+ISR_NO_ERR i
+%assign i i+1
+%endrep
+
+; Yerel APIC'in sahte kesmesi: kural gereği hiçbir şey yapmadan ve EOI vermeden dönülür.
+isr_apic_spurious:
+    iretq
+
 ; Ortak kod. Buraya gelindiğinde yığın (yukarıdan aşağıya):
 ;   SS, RSP, RFLAGS, CS, RIP, hata kodu, vektör   = 56 bayt
 ; İşlemci yığını 16 bayta hizalayıp başladığı için RSP şu an 16'ya göre 8 kaymış.
@@ -89,9 +101,9 @@ isr_common:
 
     cld                         ; ABI: C fonksiyonuna girerken yön bayrağı 0 olmalı
     mov rdi, rsp                ; 1. argüman: struct interrupt_frame * (yığının tepesi)
-    call exception_dispatch     ; Kurtarılamayan istisnada geri dönmez
+    call interrupt_dispatch     ; Kurtarılamayan istisnada geri dönmez
 
-    ; Buraya yalnızca kurtarılabilen istisnalarda (int3) dönülür.
+    ; Buraya donanım kesmelerinde ve kurtarılabilen istisnalarda (int3) dönülür.
     pop r15
     pop r14
     pop r13
@@ -115,7 +127,7 @@ section .rodata
 align 8
 isr_table:
 %assign i 0
-%rep 32
+%rep 48
     dq isr_ %+ i
 %assign i i+1
 %endrep

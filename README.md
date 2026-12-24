@@ -36,7 +36,7 @@ uefi-os/
 ├── arch/x86_64/          x86_64'e özel kod
 │   ├── boot/             entry.asm (_start)
 │   ├── cpu/              İşlemci: GDT, TSS, IDT, istisnalar
-│   ├── drivers/          Seri port, PS/2 klavye (ileride PIC, PIT)
+│   ├── drivers/          Seri port, PS/2 klavye (PIC, PIT)
 │   └── linker.ld, config.mk, x86_64.h
 ├── tools/                Derleme yardımcıları (sembol tablosu üretici)
 ├── docs/                 Sistem yapısı, aşama notları, plan, GitHub rehberi
@@ -72,6 +72,7 @@ Böylece iki kişi aynı anda çalışırken aynı satırlara dokunmaz.
 | [docs/ADIM2_ORTAK_ARAYUZ.md](docs/ADIM2_ORTAK_ARAYUZ.md) | Adım 2: Efe ve Eylem'in kodları arasındaki ortak arayüz, tuş kuyruğu |
 | [docs/ADIM3_ISTISNALAR.md](docs/ADIM3_ISTISNALAR.md) | Adım 3: GDT, TSS, IDT, hata ekranı, fonksiyon adları ve çağrı yığını |
 | [docs/ADIM4_TURKCE_Q.md](docs/ADIM4_TURKCE_Q.md) | Adım 4: Türkçe Q düzeni, değiştirici tuşlar, keyboard_read_event |
+| [docs/ADIM5_KESMELER.md](docs/ADIM5_KESMELER.md) | Adım 5: PIC, PIT, imleç ve klavye kesmesi |
 | [docs/DEMO_KAR_TANESI.md](docs/DEMO_KAR_TANESI.md) | Grafik gösterimi: dönen 3D kar tanesi (`make run DEMO=kar`) |
 | [docs/DEMO_PIYANO.md](docs/DEMO_PIYANO.md) | Piyano: PIT ve PC hoparlörünü portlardan sürme, frekansı geri ölçme (`piyano` komutu) |
 | [docs/DEMO_BOCEK_AVI.md](docs/DEMO_BOCEK_AVI.md) | Böcek Avı: devre kartı arenasında küçük bir oyun, aynı anda basılı tuşlar ve sabit adımlı oyun döngüsü (`oyun` komutu) |

@@ -29,6 +29,19 @@ static inline uint8_t inb(uint16_t port)
     return val;
 }
 
+/* MSR: işlemcinin model özel ayar register'ları. 64 bitlik değer EDX:EAX'e bölünür. */
+static inline uint64_t rdmsr(uint32_t msr)
+{
+    uint32_t lo, hi;
+    __asm__ volatile ("rdmsr" : "=a"(lo), "=d"(hi) : "c"(msr));
+    return ((uint64_t)hi << 32) | lo;
+}
+
+static inline void wrmsr(uint32_t msr, uint64_t value)
+{
+    __asm__ volatile ("wrmsr" : : "c"(msr), "a"((uint32_t)value), "d"((uint32_t)(value >> 32)));
+}
+
 /* drivers/serial.c */
 void serial_init(void);
 
@@ -58,10 +71,28 @@ struct interrupt_frame {
 void gdt_init(void);
 void idt_init(void);
 
-/* isr.asm'deki ortak giriş noktasının çağırdığı C fonksiyonu (cpu/exception.c). */
+/* Vektör numaraları: 0-31 istisnalar, 32-47 PIC'ten gelen IRQ 0-15. */
+#define VECTOR_IRQ0          32
+#define VECTOR_APIC_SPURIOUS 0xFF
+
+/* isr.asm'deki ortak giriş noktasının çağırdığı C fonksiyonu (cpu/idt.c):
+ * vektöre göre exception_dispatch'i ya da irq_dispatch'i çağırır. */
+void interrupt_dispatch(struct interrupt_frame *f);
+
+/* İşlemci istisnaları (cpu/exception.c). */
 void exception_dispatch(struct interrupt_frame *f);
 
 /* Hata anındaki RIP, RSP ve RBP'den çağrı yığınını yazar (cpu/unwind.c). */
 void unwind_print(uint64_t rip, uint64_t rsp, uint64_t rbp);
+
+/* ---------------- Donanım kesmeleri (drivers/pic.c) ---------------- */
+
+void pic_init(void);
+
+/* irq (0-15) gelince çağrılacak fonksiyon. Kesmeler kapalıyken çalışır; kısa olmalı. */
+void irq_register(int irq, void (*handler)(void));
+void irq_unmask(int irq);       /* Hattı aç */
+void irq_mask(int irq);         /* Hattı kapat */
+void irq_dispatch(int irq);
 
 #endif /* ARCH_X86_64_H */

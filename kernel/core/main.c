@@ -104,7 +104,7 @@ _Noreturn void kernel_main(struct boot_info *bi)
      * ki bir istisna olursa ekrana yazılabilsin; selftest'ten ÖNCE kurulur ki
      * selftest istisna yakalamayı (int3) da sınayabilsin. */
     arch_interrupts_init();
-    kprintf("Kesmeler: kendi GDT, TSS ve IDT'miz kuruldu (32 işlemci istisnası yakalanıyor)\n");
+    kprintf("Kesmeler: kendi GDT, TSS ve IDT'miz kuruldu, PIC vektör 32-47'ye taşındı\n");
 
     /* Kendi kütüphanemiz (kprintf, string, utf8, font, istisnalar) doğru çalışıyor mu? */
     if (!selftest_run())

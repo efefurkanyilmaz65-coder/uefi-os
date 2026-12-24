@@ -222,6 +222,8 @@ static void test_cpu(void)
     arch_breakpoint();
     CHECK(arch_breakpoint_count() == before + 2);
 
+    CHECK(arch_irq_selftest());
+
     uint64_t off = 99;
     const char *name = ksym_lookup((uint64_t)(uintptr_t)selftest_run, &off);
     CHECK(name != NULL && strcmp(name, "selftest_run") == 0 && off == 0);
