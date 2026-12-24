@@ -11,6 +11,7 @@
 #define KERNEL_ARCH_H
 
 #include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
 
 /* En erken donanım hazırlığı (kprintf'ten önce çağrılır): debug seri portu vb. */
@@ -70,6 +71,13 @@ uint32_t arch_irq_count(int irq);
  * "gp" genel koruma, "pf" sayfa hatası, "bp" kesme noktası (devam edilir).
  * make run CRASH=ud gibi kullanılır. */
 void arch_crash_test(const char *kind);
+
+/* region'daki size baytı copy'ye yazar; yığın da bölgenin içinde olabilir. Çağıran
+ * register'ları da saklar. Bir kez false döner; sonra her arch_snapshot_restore
+ * çağrısında AYNI YERDEN bir kez daha, bu kez true ile döner. */
+bool arch_snapshot_save(void *copy, const void *region, size_t size, uint64_t *saved_rsp)
+    __attribute__((returns_twice));
+_Noreturn void arch_snapshot_restore(void *region, const void *copy, size_t size, uint64_t rsp);
 
 /* İşlemcinin serbest çalışan sayacı (x86_64: rdtsc). Süre ölçmek için iki okuma
  * arasındaki fark arch_cycles_per_second()'a bölünür. Zamanlayıcı (E5) kesmesi

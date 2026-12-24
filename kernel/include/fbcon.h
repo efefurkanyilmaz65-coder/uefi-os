@@ -47,6 +47,9 @@ void fbcon_cursor_hide(void);
 /* İmlecin durumunu değiştirir. Zamanlayıcı kesmesi yarım saniyede bir çağırır. */
 void fbcon_cursor_blink(void);
 
+/* Konsolun o anki görüntüsünü w x h'lik bir resme küçültür (0x00RRGGBB). */
+void fbcon_thumbnail(uint32_t *out, uint32_t w, uint32_t h);
+
 uint32_t fbcon_cols(void);
 uint32_t fbcon_rows(void);
 
