@@ -24,8 +24,8 @@ void arch_interrupts_init(void)
      * girdisi TSS'teki IST yığınını kullanıyor. Önce GDT + TSS, sonra IDT. */
     gdt_init();     /* E1: kendi GDT'miz ve TSS */
     idt_init();     /* E2: 32 işlemci istisnası */
+    pic_init();     /* E4: IRQ'lar 32-47'ye, hepsi maskeli */
     /* Sırada:
-     *   pic_init();   E4: IRQ'lar 32-47'ye, hepsi maskeli
      *   pit_init();   E5: 100 Hz zamanlayıcı
      *   sti           E7: kesmeleri aç
      * Kesmeler hâlâ kapalı (entry.asm'deki cli); yalnızca istisnalar yakalanıyor. */
