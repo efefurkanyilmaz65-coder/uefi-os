@@ -36,6 +36,9 @@ struct shell_command {
 /* Klavye başlatıldıktan sonra satırları okur ve komutları çalıştırır. */
 _Noreturn void shell_run(const struct boot_info *bi);
 
+/* Adı verilen komutu bulur; yoksa NULL. */
+const struct shell_command *shell_find(const char *name);
+
 /* Ayrıştırılmış, boş olmayan bir satırı komut tablosundan çalıştırır. */
 void shell_dispatch(const struct boot_info *bi, int argc, char **argv);
 
