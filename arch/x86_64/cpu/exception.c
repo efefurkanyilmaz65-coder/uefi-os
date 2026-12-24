@@ -128,6 +128,9 @@ void exception_dispatch(struct interrupt_frame *f)
         return;     /* isr.asm iretq ile int3'ün arkasındaki komuta döner */
     }
 
+    if (recover_catch(f))
+        return;     /* Kurtarma noktası var: iretq oraya döner (recover.c) */
+
     /* Hata ekranı yazılırken yeni bir istisna olursa (ör. ekran kodu bozuksa)
      * aynı yoldan tekrar geçmeyelim: yalnızca seri porta kısa bir satır yazıp duralım. */
     static bool in_exception;
