@@ -74,6 +74,7 @@ enum key_code {
 struct key_event {
     enum key_code code;
     uint8_t mods;               /* KEYMOD_* */
+    uint8_t scancode;           /* Olayı üreten basma baytı (0xE0 öneki hariç) */
     char text[5];               /* KEY_CHAR için UTF-8, en fazla 4 bayt + '\0' */
 };
 

@@ -1,5 +1,5 @@
 /* rtc.c — CMOS gerçek zaman saatinin okunması. */
-#include "arch.h"
+#include "rtc.h"
 #include "string.h"
 #include "x86_64.h"
 
@@ -21,17 +21,13 @@
 #define RTC_PM       0x80  /* 12 saat kipinde saat alanı */
 #define RTC_READ_LIMIT 10000
 
-struct rtc_sample {
-    uint8_t second, minute, hour, day, month, year, mode;
-};
-
 static uint8_t cmos_read(uint8_t reg)
 {
     outb(CMOS_INDEX, reg);
     return inb(CMOS_DATA);
 }
 
-static bool rtc_read_sample(struct rtc_sample *sample)
+static bool rtc_read_sample(struct arch_rtc_sample *sample)
 {
     if (cmos_read(RTC_STATUS_A) & RTC_UPDATING)
         return false;
@@ -56,7 +52,7 @@ static uint8_t bcd_to_binary(uint8_t value)
     return tens <= 9 && ones <= 9 ? tens * 10 + ones : UINT8_MAX;
 }
 
-static bool rtc_decode(struct rtc_sample sample, struct arch_datetime *out)
+static bool rtc_decode(struct arch_rtc_sample sample, struct arch_datetime *out)
 {
     bool hour_24 = (sample.mode & RTC_24_HOUR) != 0;
     bool pm = !hour_24 && (sample.hour & RTC_PM);
@@ -91,14 +87,24 @@ static bool rtc_decode(struct rtc_sample sample, struct arch_datetime *out)
     return true;
 }
 
-bool arch_rtc_read(struct arch_datetime *out)
+bool arch_rtc_read_with_raw(struct arch_datetime *out, struct arch_rtc_sample *raw)
 {
     /* UIP takılı kalırsa veya örnekler uyuşmazsa sınırlı sayıda dene. */
     for (int i = 0; i < RTC_READ_LIMIT; i++) {
-        struct rtc_sample first, second;
+        struct arch_rtc_sample first, second;
         if (rtc_read_sample(&first) && rtc_read_sample(&second) &&
-            memcmp(&first, &second, sizeof(first)) == 0)
-            return rtc_decode(second, out);
+            memcmp(&first, &second, sizeof(first)) == 0) {
+            if (!rtc_decode(second, out))
+                return false;
+            if (raw)
+                *raw = second;
+            return true;
+        }
     }
     return false;
+}
+
+bool arch_rtc_read(struct arch_datetime *out)
+{
+    return arch_rtc_read_with_raw(out, NULL);
 }

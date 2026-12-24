@@ -305,6 +305,7 @@ bool keyboard_read_event(struct key_event *ev)
             continue;
 
         ev->mods = current_mods();
+        ev->scancode = sc;
         ev->text[0] = '\0';
 
         /* 5) Özel tuş mu (Enter, oklar...)? */
