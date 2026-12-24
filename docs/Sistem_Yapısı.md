@@ -24,9 +24,9 @@ Sistem iki ortamda çalışacak şekilde tasarlanır:
 - [x] Aşama 2: Kernel'i yükleme, ExitBootServices(), kontrolü kernel'e devretme (x86_64)
 - [x] Aşama 3: Freestanding C kernel ortamı (libc yok); ortak kod / mimariye özel kod ayrımı
 - [x] Aşama 4: Framebuffer üzerinden yazı yazma
-- [~] Aşama 5: Kesmeler (plan: docs/PLAN_ASAMA5.md). GDT, TSS, IDT ve istisnalar tamam (docs/ADIM3_ISTISNALAR.md); PIC, PIT, IRQ sırada (x86_64: GDT/IDT · aarch64: exception vector table, GIC)
+- [x] Aşama 5: Kesmeler (x86_64): GDT, TSS, IDT, istisnalar (docs/ADIM3_ISTISNALAR.md); PIC, PIT, imleç, klavye IRQ1 (docs/ADIM5_KESMELER.md)
 - [ ] Aşama 6-7: Fiziksel bellek yöneticisi, heap
-- [~] Aşama 8: Klavye girişi (x86_64: PS/2 · Pi: UART/USB — karara bağlı). Adım 1 (yoklama ile tuş kodu okuma) bitti; devamı docs/PLAN_ASAMA5.md
+- [x] Aşama 8: Klavye girişi (x86_64: PS/2, IRQ1, Türkçe Q ve komut satırı · Pi: UART/USB, karara bağlı)
 - [ ] Aşama P: Raspberry Pi portu — model ve boot yöntemi kararından sonra planlanacak
 
 **Her aşama bitince dur, özet ver ve kullanıcı onayı olmadan sonraki aşamaya geçme.**
@@ -61,7 +61,7 @@ kernel/                 Mimariden bağımsız kernel kodu
 arch/x86_64/            x86_64'e özel kod
   boot/                 entry.asm (_start)
   cpu/                  cpu.c, gdt.c, idt.c, isr.asm, exception.c
-  drivers/              serial.c (COM1), ps2kbd.c (8042) (ileride pic.c, pit.c)
+  drivers/              serial.c (COM1), ps2kbd.c (8042), pic.c, pit.c
   linker.ld, config.mk, x86_64.h (iç başlık: inb/outb)
 arch/aarch64/           aarch64'e özel kod (ileride)
 platform/rpi/           Raspberry Pi'ye özel kod (karar sonrası)
@@ -111,7 +111,7 @@ assembler, EFI dosya adı); yeni mimari = yeni config.mk + `arch.h` arayüzünü
   boot_info orada; kernel kendi yapılarını kurmadan bunları kullanmamalı.
 - Kernel, mimariye özel: `arch/x86_64/boot/entry.asm` (cli, cld, .bss sıfırlama, 16 KiB yığın,
   `kernel_main` çağrısı), `linker.ld` (0x100000'a bağlı; `__kernel_start/end`, `__bss_start/end`),
-  `drivers/serial.c` (COM1), `drivers/ps2kbd.c` (PS/2 klavye, yoklama), `cpu/cpu.c` (`arch_early_init`, `arch_halt`), `x86_64.h` (iç başlık: inb/outb).
+  `drivers/serial.c` (COM1), `drivers/ps2kbd.c` (PS/2 klavye, IRQ1), `cpu/cpu.c` (`arch_early_init`, `arch_halt`), `x86_64.h` (iç başlık: inb/outb).
 - Kernel, ortak: `core/main.c` (`kernel_main`), `console/console.c` (çıkış dağıtıcı: seri + fbcon),
   `core/panic.c` (`panic()`/`kassert()`), `video/fb.c` (framebuffer çizimi), `core/selftest.c` (açılışta
   kprintf/string/utf8/font testleri; başarısızsa panic), `lib/string.c`, `lib/kprintf.c`, `lib/utf8.c`.
@@ -119,7 +119,7 @@ assembler, EFI dosya adı); yeni mimari = yeni config.mk + `arch.h` arayüzünü
   eşlemesi, yoksa U+FFFD/'?' yedek glifi), `video/font_data.c` (fontu `.incbin` ile .rodata'ya gömer),
   `console/fbcon.c` (hücre ızgarası; UTF-8, \n \r \t \b, kaydırmada yalnızca değişen hücreler çizilir,
   ANSI SGR renkleri 30-37/40-47/90-97/100-107/0/1/22/39/49; `fbcon.h`'ta ANSI_* makroları).
-  Statik sınır 256x128 hücre. İmleç henüz çizilmiyor (klavye aşamasında).
+  Statik sınır 256x128 hücre. İmleç yalnızca satır düzenleyici beklerken görünür (zamanlayıcı yakıp söndürür).
 - Font: `FONT_SRC` (varsayılan `/usr/share/consolefonts/Lat15-Terminus16.psf.gz`, console-setup-linux
   paketi; Terminus = SIL OFL 1.1). Derlemede `build/<mimari>/font.psf`'e açılır, depoya kopyalanmaz.
   `make FONT_SRC=...` ile değiştirilebilir (PSF2 ör. `Lat15-Terminus20x10.psf.gz` sınandı).

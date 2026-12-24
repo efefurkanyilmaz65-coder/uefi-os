@@ -58,3 +58,23 @@ tablosuna yazılmıyor; silmek için hücreyi yeniden çizmek yetiyor.
 
 **Hocaya:** "Yanıp sönmeyi ana program değil zamanlayıcı kesmesi yapıyor; program o
 sırada uyuyor."
+
+## E7: Klavye IRQ1 ile, yoklama kalktı
+
+**Ne yaptık?** `ps2kbd.c`: 8042'nin ayar baytında IRQ1 açıldı. Tuşa basılınca kesme
+fonksiyonu baytı okuyup `keyboard_push_scancode` ile kuyruğa koyuyor ve hemen dönüyor.
+
+**Nasıl çalışıyor?** Ana döngü `arch_wait_for_interrupt()` (`hlt`) ile uyuyor. Tuş →
+IRQ1 → kuyruk → uyanma → `keyboard_read_event` harfi çözüyor.
+
+- Kesme içinde harf çözülmüyor: kesmeler kapalıyken az iş yapmak gerekir.
+- Kuyrukta tek yazan (kesme) ve tek okuyan (ana döngü) var; kilit gerekmiyor.
+- Ayar yapılırken IRQ1 kapatılıyor, yoksa klavyenin 0xFA cevabı tuş sanılırdı.
+- `keyboard_poll()` yalnızca PIT'i çalışmayan bilgisayarda iş yapan yedek yol; olağan
+  durumda klavye portuna hiç dokunmuyor. Eylem'in `keyboard.c` dosyası değişmedi.
+
+**Nasıl sınanıyor?** `kesmeler` komutu hat başına kesme sayar; `tests/kesmeler.sh`
+9 tuşun 18 kesme (basma + bırakma) ürettiğini doğrular.
+
+**Hocaya:** "Eskiden kapıya gidip 'kimse var mı' diye bakıyorduk, artık zil var. Zil
+çalana kadar işlemci uyuyor."

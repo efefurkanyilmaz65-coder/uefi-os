@@ -11,9 +11,8 @@
  *                                    keyboard_read_event(&ev)  ◄── komut satırı
  *                                        (tuş kodunu Türkçe Q'ya göre çözer)
  *
- * Kesmeler hazır olana kadar (görev E7) baytları keyboard_poll() getirir.
- * E7'den sonra aynı keyboard_push_scancode çağrısı IRQ1'in içinden yapılır;
- * bu dosyada ve keyboard.c'de hiçbir şey değişmez.
+ * Baytları IRQ1 kesmesi getirir (ps2kbd.c). keyboard_poll() yalnızca kesmelerin
+ * açılamadığı bir bilgisayarda iş yapar; olağan durumda hiçbir şey yapmadan döner.
  */
 #ifndef KERNEL_KEYBOARD_H
 #define KERNEL_KEYBOARD_H
@@ -38,8 +37,8 @@ bool keyboard_pop_scancode(uint8_t *sc);
 /* Kuyruk dolduğu için atılan bayt sayısı (hata ayıklama için). */
 uint32_t keyboard_dropped(void);
 
-/* Kesmeler gelene kadar: denetleyicide bekleyen baytları kuyruğa aktarır.
- * E7 bitince ana döngüden bu çağrı kaldırılır. */
+/* Yedek yol: kesmeler açılamadıysa denetleyicide bekleyen baytları kuyruğa
+ * aktarır. Kesmeler çalışıyorsa porta dokunmaz. */
 void keyboard_poll(void);
 
 /* Klavye tanı döngüsü: çözülmüş tuş olaylarını ekrana basar. Geri dönmez. */
