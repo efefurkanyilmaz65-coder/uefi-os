@@ -72,6 +72,9 @@ uint32_t arch_irq_count(int irq);
  * make run CRASH=ud gibi kullanılır. */
 void arch_crash_test(const char *kind);
 
+/* Adres sayfa tablosunda var mı? Yoksa okumak sayfa hatası üretir. */
+bool arch_address_mapped(uint64_t address);
+
 /* region'daki size baytı copy'ye yazar; yığın da bölgenin içinde olabilir. Çağıran
  * register'ları da saklar. Bir kez false döner; sonra her arch_snapshot_restore
  * çağrısında AYNI YERDEN bir kez daha, bu kez true ile döner. */
