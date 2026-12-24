@@ -39,6 +39,14 @@ void fbcon_putc(char c);
  * kullandıktan sonra yazı konsolunu geri getirmek için. */
 void fbcon_redraw(void);
 
+/* Yanıp sönen imleç. Yalnızca satır düzenleyici girdi beklerken görünür; komutlar
+ * çalışırken gizlidir, böylece grafik gösterimlerinin üstüne çizilmez. */
+void fbcon_cursor_show(void);
+void fbcon_cursor_hide(void);
+
+/* İmlecin durumunu değiştirir. Zamanlayıcı kesmesi yarım saniyede bir çağırır. */
+void fbcon_cursor_blink(void);
+
 uint32_t fbcon_cols(void);
 uint32_t fbcon_rows(void);
 

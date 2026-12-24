@@ -175,11 +175,52 @@ static void apply_sgr(void)
     }
 }
 
-void fbcon_putc(char ch)
+/* ---------------- İmleç ----------------
+ *
+ * İmleç, altındaki hücrenin yazı ve zemin rengi yer değiştirmiş hâlidir. cells[]'e
+ * hiç yazılmaz; silmek için hücreyi olduğu gibi yeniden çizmek yeter.
+ *
+ * Kesme ile ana döngü aynı anda çizmesin diye kural: ana döngü ekrana dokunmadan
+ * önce cursor_shown'u kapatır, işi bitince açar. Kapalıyken kesme hiçbir şey yapmaz.
+ */
+static volatile bool cursor_shown;      /* İmleç kullanımda mı */
+static volatile bool cursor_lit;        /* Şu an ekranda yanıyor mu */
+
+static void draw_cursor(bool lit)
 {
-    uint8_t b = (uint8_t)ch;
-    if (!active)
+    uint32_t c = cur_x < cols ? cur_x : cols - 1;   /* Satır doluysa son hücrede dur */
+    const struct cell *ce = &cells[cur_y][c];
+    fb_blit_mono(c * cell_w, cur_y * cell_h, cell_w, cell_h,
+                 font_glyph_bitmap(ce->glyph), font_bytes_per_row(),
+                 palette[lit ? ce->bg : ce->fg], palette[lit ? ce->fg : ce->bg]);
+    cursor_lit = lit;
+}
+
+void fbcon_cursor_show(void)
+{
+    if (!active || cursor_shown)
         return;
+    draw_cursor(true);
+    cursor_shown = true;
+}
+
+void fbcon_cursor_hide(void)
+{
+    if (!cursor_shown)
+        return;
+    cursor_shown = false;
+    if (cursor_lit)
+        draw_cursor(false);
+}
+
+void fbcon_cursor_blink(void)
+{
+    if (cursor_shown)
+        draw_cursor(!cursor_lit);
+}
+
+static void put_byte(uint8_t b)
+{
 
     switch (esc_state) {
     case ST_ESC:
@@ -228,6 +269,18 @@ void fbcon_putc(char ch)
     int n = utf8_feed(&utf8, b, cps);
     for (int i = 0; i < n; i++)
         put_codepoint(cps[i]);
+}
+
+void fbcon_putc(char ch)
+{
+    if (!active)
+        return;
+    /* Önce imleci sil, sonra yaz, sonra yeni yerine çiz: eski yerinde iz kalmaz. */
+    bool shown = cursor_shown;
+    fbcon_cursor_hide();
+    put_byte((uint8_t)ch);
+    if (shown)
+        fbcon_cursor_show();
 }
 
 bool fbcon_init(void)
