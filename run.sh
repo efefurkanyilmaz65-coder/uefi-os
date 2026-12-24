@@ -124,9 +124,21 @@ send_line() {
     send_key ret
 }
 
+# Seri logda bir satır görünene kadar bekler (tests/*.sh kullanır).
+expect_log() {
+    local k
+    for ((k = 0; k < KBD_TIMEOUT; k++)); do
+        if tr -d '\r' < "$SERIAL_LOG" | grep -aqF -- "$1"; then return 0; fi
+        sleep 1
+    done
+    echo "Seri logda bulunamadı: $1"
+    return 1
+}
+
 kbd_ok=0
 rtc_ok=0
 game_ok=0
+extra_ok=1
 if [ $found -eq 1 ]; then
     # Klavye döngüsü başlayana kadar bekle (bu satır gelmeden basılan tuşlar kaybolur).
     for ((k = 0; k < KBD_TIMEOUT; k++)); do
@@ -199,6 +211,19 @@ if [ $found -eq 1 ]; then
             sleep 1
         done
     fi
+
+    # Her özelliğin testi kendi dosyasında (tests/README.md): yeni test eklemek
+    # için bu betiğe dokunmak gerekmez.
+    if [ $game_ok -eq 1 ]; then
+        for t in tests/*.sh; do
+            [ -e "$t" ] || continue
+            if . "$t"; then
+                echo "BAŞARILI: $t"
+            else
+                echo "BAŞARISIZ: $t"; extra_ok=0
+            fi
+        done
+    fi
 fi
 
 if [ $found -eq 1 ]; then
@@ -210,7 +235,7 @@ echo "quit" >&3
 exec 3>&-
 sleep 1
 
-if [ $found -eq 1 ] && [ $kbd_ok -eq 1 ] && [ $rtc_ok -eq 1 ] && [ $game_ok -eq 1 ]; then
+if [ $found -eq 1 ] && [ $kbd_ok -eq 1 ] && [ $rtc_ok -eq 1 ] && [ $game_ok -eq 1 ] && [ $extra_ok -eq 1 ]; then
     echo "BAŞARILI: '$EXPECTED' seri port logunda görüldü (${i}s). Ekran görüntüsü: $SCREEN"
     echo "BAŞARILI: klavye testi, '$PANGRAM' doğru yazıldı."
     echo "BAŞARILI: komut ayrıştırma, bilinmeyen komut, geçmiş, help, echo ve about testleri."
@@ -218,7 +243,7 @@ if [ $found -eq 1 ] && [ $kbd_ok -eq 1 ] && [ $rtc_ok -eq 1 ] && [ $game_ok -eq 
     echo "BAŞARILI: oyun komutu açıldı, oyuna geçildi ve Esc ile konsola dönüldü."
     exit 0
 elif [ $found -eq 1 ]; then
-    echo "BAŞARISIZ: klavye, komut veya oyun testi (klavye/shell=$kbd_ok, tarih=$rtc_ok, oyun=$game_ok)."
+    echo "BAŞARISIZ: klavye, komut veya oyun testi (klavye/shell=$kbd_ok, tarih=$rtc_ok, oyun=$game_ok, tests/=$extra_ok)."
     awk -v m="$KBD_READY" 'f; index($0, m) { f = 1 }' "$SERIAL_LOG" | tail -c 2000
     exit 1
 else

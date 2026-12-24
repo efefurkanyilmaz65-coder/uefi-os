@@ -48,6 +48,20 @@ uefi-os/
 Kural: `kernel/` altındaki kod donanıma doğrudan dokunmaz; yalnızca
 `kernel/include/arch.h` üzerinden `arch/` katmanını çağırır.
 
+## Yeni komut eklemek
+
+Komut kendi dosyasında yazılır ve tek satırla kaydedilir; `commands.c` ve `run.sh` değişmez:
+
+```c
+/* kernel/shell/saat.c */
+#include "shell.h"
+static void command_saat(const struct command_args *args) { /* ... */ }
+SHELL_COMMAND(saat, "saat", command_saat, "Analog saati gösterir.");
+```
+
+Testi de kendi dosyasında durur: `tests/saat.sh` ([tests/README.md](tests/README.md)).
+Böylece iki kişi aynı anda çalışırken aynı satırlara dokunmaz.
+
 ## Belgeler
 
 | Belge | İçerik |
