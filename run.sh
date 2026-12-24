@@ -46,7 +46,11 @@ if [ "$SES" != yok ]; then
     AUDIO_ARGS=(-audiodev "$SES,id=ses")
 fi
 
+# Sanal bilgisayarın çekirdek sayısı (çekirdekler komutu). CORES=8 ./run.sh ile değişir.
+CORES=${CORES:-4}
+
 QEMU_ARGS=(
+    -smp "$CORES"
     -machine "$MACHINE" -accel "$ACCEL" -m 256M  # Q35 anakart modeli, 256 MB RAM
     # pflash: OVMF'yi gerçek bir anakarttaki flash çipi gibi bağla.
     -drive if=pflash,format=raw,unit=0,readonly=on,file="$OVMF_CODE"   # OVMF kodu salt okunur
