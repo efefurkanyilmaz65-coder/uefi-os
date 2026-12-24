@@ -7,6 +7,7 @@
 #ifndef ARCH_X86_64_H
 #define ARCH_X86_64_H
 
+#include <stdbool.h>
 #include <stdint.h>
 
 /*
@@ -94,5 +95,17 @@ void irq_register(int irq, void (*handler)(void));
 void irq_unmask(int irq);       /* Hattı aç */
 void irq_mask(int irq);         /* Hattı kapat */
 void irq_dispatch(int irq);
+
+/* PIT'i 100 Hz'e kurar ve kesmeleri açar (drivers/pit.c). Tik gelmiyorsa
+ * kesmeleri yeniden kapatıp false döner. */
+bool pit_start(void);
+
+/* RFLAGS'ın 9. biti (IF): 1 ise kesmeler açık. */
+static inline bool interrupts_enabled(void)
+{
+    uint64_t rflags;
+    __asm__ volatile ("pushfq; pop %0" : "=r"(rflags));
+    return rflags & (1ull << 9);
+}
 
 #endif /* ARCH_X86_64_H */

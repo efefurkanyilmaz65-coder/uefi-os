@@ -43,7 +43,7 @@ bool arch_rtc_read(struct arch_datetime *out);
 
 /* İşlemcinin kesme altyapısını kurar: x86_64'te GDT, IDT, PIC, PIT.
  * kernel_main bunu klavyeden ve komut satırından ÖNCE bir kez çağırır.
- * Şu an GDT, TSS ve IDT (istisnalar) kuruluyor; PIC, PIT ve sti E4-E7 ile gelecek. */
+ * Döndüğünde kesmeler açıktır; PIT çalışmıyorsa kapalı kalır ve timer_hz() 0 olur. */
 void arch_interrupts_init(void);
 
 /* Bir sonraki kesmeye kadar işlemciyi uyutur (x86_64: hlt).

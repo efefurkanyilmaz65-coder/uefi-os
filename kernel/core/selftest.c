@@ -10,6 +10,7 @@
 #include <string.h>
 #include "selftest.h"
 #include "kprintf.h"
+#include "timer.h"
 #include "utf8.h"
 #include "font.h"
 #include "keyboard.h"
@@ -232,6 +233,18 @@ static void test_cpu(void)
     CHECK(ksym_lookup(0x1000, &off) == NULL);   /* Çekirdeğin dışı */
 }
 
+/* Zamanlayıcı: 50 ms'lik uyku, TSC ile ölçülünce de en az 50 ms mi? */
+static void test_timer(void)
+{
+    if (timer_hz() == 0)
+        return;                     /* Bu bilgisayarda PIT yok: yoklamayla devam */
+    uint64_t per_ms = arch_cycles_per_second() / 1000;
+    uint64_t start = arch_cycles();
+    timer_sleep_ms(50);
+    uint64_t ms = (arch_cycles() - start) / per_ms;
+    CHECK(ms >= 49 && ms < 500);    /* Üst sınır bol: sanal makine duraklayabilir */
+}
+
 bool selftest_run(void)
 {
     total = failed = 0;
@@ -241,6 +254,7 @@ bool selftest_run(void)
     test_font();
     test_keyboard_queue();
     test_cpu();
+    test_timer();
     kprintf("selftest: %d/%d basarili\n", total - failed, total);
     return failed == 0;
 }

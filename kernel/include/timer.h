@@ -3,7 +3,7 @@
  *
  * Donanım zamanlayıcısı (x86_64: PIT, görev E5) her kesmede timer_tick()
  * çağırır; geri kalan herkes yalnızca okur. Zamanlayıcı kurulana kadar
- * timer_hz() 0 döner: "zaman bilgisi yok" demektir, çağıranlar buna
+ * (ya da PIT'i çalışmayan bir bilgisayarda) timer_hz() 0 döner: "zaman bilgisi yok" demektir, çağıranlar buna
  * göre davranmalı (ör. uptime komutu "zamanlayıcı yok" yazar).
  */
 #ifndef KERNEL_TIMER_H
