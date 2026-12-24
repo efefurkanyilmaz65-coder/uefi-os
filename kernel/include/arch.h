@@ -82,6 +82,9 @@ bool arch_snapshot_save(void *copy, const void *region, size_t size, uint64_t *s
     __attribute__((returns_twice));
 _Noreturn void arch_snapshot_restore(void *region, const void *copy, size_t size, uint64_t rsp);
 
+/* Nerede çalışıyoruz? "gerçek bilgisayar", "QEMU (yazılım emülasyonu)" ... (x86_64: cpuid) */
+const char *arch_machine_name(void);
+
 /* İşlemcinin serbest çalışan sayacı (x86_64: rdtsc). Süre ölçmek için iki okuma
  * arasındaki fark arch_cycles_per_second()'a bölünür. Zamanlayıcı (E5) kesmesi
  * gerektirmez; animasyon ve ölçüm için kullanılır. */

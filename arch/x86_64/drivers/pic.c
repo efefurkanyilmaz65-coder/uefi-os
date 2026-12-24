@@ -55,6 +55,10 @@ static void pic_write(uint16_t port, uint8_t value)
 #define APIC_LVT_TIMER    0x320
 #define APIC_LVT_LINT0    0x350
 #define APIC_LVT_LINT1    0x360
+#define APIC_ID           0x20
+#define APIC_ICR_LOW      0x300     /* Yazılınca kesme gönderilir */
+#define APIC_ICR_HIGH     0x310     /* Hedef çekirdek */
+#define ICR_BUSY          (1u << 12)
 #define LVT_MASKED        0x10000
 #define LVT_EXTINT        0x700
 #define LVT_NMI           0x400
@@ -65,6 +69,32 @@ static void apic_write(uint64_t base, uint32_t reg, uint32_t value)
         wrmsr(0x800 + (reg >> 4), value);
     else                                    /* Eski biçim: bellek adresi olarak */
         *(volatile uint32_t *)(uintptr_t)((base & 0xFFFFFF000ull) + reg) = value;
+}
+
+static uint32_t apic_read(uint64_t base, uint32_t reg)
+{
+    return *(volatile uint32_t *)(uintptr_t)((base & 0xFFFFFF000ull) + reg);
+}
+
+uint32_t apic_id(void)
+{
+    uint64_t base = rdmsr(MSR_APIC_BASE);
+    if (base & APIC_BASE_X2APIC)
+        return (uint32_t)rdmsr(0x800 + (APIC_ID >> 4));
+    return apic_read(base, APIC_ID) >> 24;
+}
+
+void apic_send_ipi(uint32_t target, uint32_t command)
+{
+    uint64_t base = rdmsr(MSR_APIC_BASE);
+    if (base & APIC_BASE_X2APIC) {          /* Hedef ve komut tek 64 bitlik yazmada */
+        wrmsr(0x800 + (APIC_ICR_LOW >> 4), (uint64_t)target << 32 | command);
+        return;
+    }
+    apic_write(base, APIC_ICR_HIGH, target << 24);
+    apic_write(base, APIC_ICR_LOW, command);
+    while (apic_read(base, APIC_ICR_LOW) & ICR_BUSY)
+        __asm__ volatile ("pause");
 }
 
 static void apic_virtual_wire(void)

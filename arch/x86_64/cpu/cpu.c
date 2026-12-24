@@ -40,3 +40,22 @@ void arch_wait_for_interrupt(void)
          * pause, işlemciye "bekleme döngüsündeyim" ipucu veren kısa bir komut. */
         __asm__ volatile ("pause");
 }
+
+static void cpuid(uint32_t leaf, uint32_t r[4])
+{
+    __asm__ volatile ("cpuid" : "=a"(r[0]), "=b"(r[1]), "=c"(r[2]), "=d"(r[3]) : "a"(leaf), "c"(0));
+}
+
+const char *arch_machine_name(void)
+{
+    uint32_t r[4];
+    cpuid(1, r);
+    if (!(r[2] & (1u << 31)))               /* Sanal makineler bu biti 1 yapar */
+        return "gerçek bilgisayar";
+    cpuid(0x40000000, r);                   /* Sanallaştırıcının imzası EBX'te başlar */
+    if (r[1] == 0x54474354)                 /* "TCGT" */
+        return "QEMU, yazılım emülasyonu (TCG)";
+    if (r[1] == 0x4B4D564B)                 /* "KVMK" */
+        return "QEMU, donanım hızlandırmalı (KVM)";
+    return "sanal makine";
+}

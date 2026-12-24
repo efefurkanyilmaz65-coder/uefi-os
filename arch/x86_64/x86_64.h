@@ -71,6 +71,10 @@ struct interrupt_frame {
 
 void gdt_init(void);
 void idt_init(void);
+void idt_load(void);        /* Tabloyu çalışan çekirdeğe tanıtır (lidt) */
+
+/* Adresin bulunduğu sayfanın "çalıştırılamaz" (NX) işaretini kaldırır (cpu/paging.c). */
+void page_make_executable(uint64_t address);
 
 /* Vektör numaraları: 0-31 istisnalar, 32-47 PIC'ten gelen IRQ 0-15. */
 #define VECTOR_IRQ0          32
@@ -101,6 +105,10 @@ void irq_register(int irq, void (*handler)(void));
 void irq_unmask(int irq);       /* Hattı aç */
 void irq_mask(int irq);         /* Hattı kapat */
 void irq_dispatch(int irq);
+
+/* Yerel APIC: bu çekirdeğin numarası ve başka çekirdeğe kesme (IPI) gönderme. */
+uint32_t apic_id(void);
+void apic_send_ipi(uint32_t target, uint32_t command);
 
 /* PIT'i 100 Hz'e kurar ve kesmeleri açar (drivers/pit.c). Tik gelmiyorsa
  * kesmeleri yeniden kapatıp false döner. */
