@@ -29,7 +29,14 @@ SECTIONS
     /* Her segment ayrı 4 KiB sayfada başlar; ileride sayfa bazında
      * izin verirken (kod salt okunur, veri çalıştırılamaz) gerekli olacak. */
     . = ALIGN(4K);
-    .rodata : { *(.rodata .rodata.*) } :rodata
+    .rodata : {
+        *(.rodata .rodata.*)
+        /* SHELL_COMMAND kayıtları (shell.h): yan yana, ada göre sıralı bir dizi. */
+        . = ALIGN(8);
+        __shell_commands_start = .;
+        KEEP(*(SORT(.shell_commands.*)))
+        __shell_commands_end = .;
+    } :rodata
 
     . = ALIGN(4K);
     .data : { *(.data .data.*) } :data

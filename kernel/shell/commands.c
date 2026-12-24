@@ -8,18 +8,6 @@
 #include "string.h"
 #include "timer.h"
 
-struct command_args {
-    const struct boot_info *bi;
-    int argc;
-    char *const *argv;
-};
-
-struct shell_command {
-    const char *name;
-    void (*run)(const struct command_args *args);
-    const char *help;
-};
-
 static void command_help(const struct command_args *args);
 
 static bool require_no_args(const struct command_args *args)
@@ -174,11 +162,17 @@ static const struct shell_command commands[] = {
 };
 static const char unknown_command[] = "Komut bulunamadı. help yazın.\n";
 
+/* SHELL_COMMAND ile başka dosyalardan eklenen komutlar (sınırlar linker.ld'de). */
+extern const struct shell_command __shell_commands_start[], __shell_commands_end[];
+
 static const struct shell_command *find_command(const char *name)
 {
     for (size_t i = 0; i < sizeof(commands) / sizeof(commands[0]); i++)
         if (strcmp(name, commands[i].name) == 0)
             return &commands[i];
+    for (const struct shell_command *c = __shell_commands_start; c < __shell_commands_end; c++)
+        if (strcmp(name, c->name) == 0)
+            return c;
     return NULL;
 }
 
@@ -187,6 +181,8 @@ static void command_help(const struct command_args *args)
     if (args->argc == 1) {
         for (size_t i = 0; i < sizeof(commands) / sizeof(commands[0]); i++)
             kprintf("%s - %s\n", commands[i].name, commands[i].help);
+        for (const struct shell_command *c = __shell_commands_start; c < __shell_commands_end; c++)
+            kprintf("%s - %s\n", c->name, c->help);
     } else if (args->argc == 2) {
         const struct shell_command *command = find_command(args->argv[1]);
         if (command)
