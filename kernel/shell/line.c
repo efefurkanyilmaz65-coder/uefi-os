@@ -125,6 +125,7 @@ char *line_read(void)
     /* '\b' fiziksel satır sınırını geçmez. Son sütunu boş bırak. */
     size_t max_cells = cols > 1 ? cols - 1 : 1;
 
+    fbcon_cursor_show();
     for (;;) {
         keyboard_poll();
         struct key_event ev;
@@ -160,6 +161,7 @@ char *line_read(void)
                 }
                 break;
             case KEY_ENTER:
+                fbcon_cursor_hide();
                 console_putc('\n');
                 if (line.length > 0) {
                     history[history_next] = line;

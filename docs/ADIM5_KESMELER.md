@@ -40,3 +40,21 @@ her kesmede `timer_tick()` sayacı bir artırıyor. Kesmeler ilk kez burada aç�
 
 **Hocaya:** "Çekirdeğin nabzı var: saniyede 100 kesme. Uyumak demek, kaçıncı nabızda
 uyanacağını bilip o ana kadar işlemciyi durdurmak demek."
+
+## E6: Yanıp sönen imleç
+
+**Ne yaptık?** `kernel/console/fbcon.c`: `fbcon_cursor_show`, `fbcon_cursor_hide`,
+`fbcon_cursor_blink`. Zamanlayıcı kesmesi 50 tikte bir (0,5 sn) imleci yakıp söndürüyor.
+
+**Nasıl çalışıyor?** İmleç, altındaki hücrenin renkleri ters çevrilmiş hâli. Hücre
+tablosuna yazılmıyor; silmek için hücreyi yeniden çizmek yetiyor.
+
+- **Yarış sorunu:** Kesme, ana kod tam ekrana yazarken gelebilir. Ana kod yazmadan önce
+  imleci gizliyor; gizliyken kesme ekrana dokunmuyor. Bu yüzden iz kalmıyor.
+- İmleç yalnızca komut satırı girdi beklerken görünür; oyun ve gösterimlerin üstüne çıkmaz.
+
+**Nasıl sınanıyor?** `tests/imlec.sh` art arda ekran görüntüsü alır: yalnızca tek bir
+8x16 hücre değişmeli; yazıp silince ekran başlangıçtakiyle bayt bayt aynı olmalı.
+
+**Hocaya:** "Yanıp sönmeyi ana program değil zamanlayıcı kesmesi yapıyor; program o
+sırada uyuyor."
