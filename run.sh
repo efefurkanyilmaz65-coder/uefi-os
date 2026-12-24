@@ -125,6 +125,7 @@ send_line() {
 }
 
 kbd_ok=0
+rtc_ok=0
 if [ $found -eq 1 ]; then
     # Klavye döngüsü başlayana kadar bekle (bu satır gelmeden basılan tuşlar kaybolur).
     for ((k = 0; k < KBD_TIMEOUT; k++)); do
@@ -164,6 +165,23 @@ if [ $found -eq 1 ]; then
         fi
         sleep 1
     done
+
+    # Tarih satırı komutun hemen ardından gelmeli. Help listesini ve hatalı
+    # argüman uyarısını da aynı seri logda doğrula.
+    send_line "help"
+    send_line "tarih"
+    send_line "tarih fazla"
+    rtc_format='^[0-9]{2}\.[0-9]{2}\.[0-9]{4} [0-9]{2}:[0-9]{2}:[0-9]{2}$'
+    rtc_help=$'\ntarih - Donanım saatinden tarih ve saati gösterir.\n'
+    rtc_usage=$'\n> tarih fazla\nKullanım: tarih\n'
+    for ((k = 0; k < KBD_TIMEOUT; k++)); do
+        output=$(tr -d '\r' < "$SERIAL_LOG")
+        rtc_date=$(awk '/^> tarih$/ { if (getline > 0) print; exit }' <<< "$output")
+        if [[ $rtc_date =~ $rtc_format && $output == *"$rtc_help"*"$rtc_usage"* ]]; then
+            rtc_ok=1; break
+        fi
+        sleep 1
+    done
 fi
 
 if [ $found -eq 1 ]; then
@@ -175,14 +193,15 @@ echo "quit" >&3
 exec 3>&-
 sleep 1
 
-if [ $found -eq 1 ] && [ $kbd_ok -eq 1 ]; then
+if [ $found -eq 1 ] && [ $kbd_ok -eq 1 ] && [ $rtc_ok -eq 1 ]; then
     echo "BAŞARILI: '$EXPECTED' seri port logunda görüldü (${i}s). Ekran görüntüsü: $SCREEN"
     echo "BAŞARILI: klavye testi, '$PANGRAM' doğru yazıldı."
     echo "BAŞARILI: komut ayrıştırma, bilinmeyen komut, geçmiş, help, echo ve about testleri."
+    echo "BAŞARILI: tarih, help listesi ve argüman uyarısı ($rtc_date)."
     exit 0
 elif [ $found -eq 1 ]; then
-    echo "BAŞARISIZ: klavye veya komut testi. Düzenleyiciden sonraki seri log:"
-    awk -v m="$KBD_READY" 'f; index($0, m) { f = 1 }' "$SERIAL_LOG" | tail -c 1000
+    echo "BAŞARISIZ: klavye veya komut testi (klavye/shell=$kbd_ok, tarih=$rtc_ok)."
+    awk -v m="$KBD_READY" 'f; index($0, m) { f = 1 }' "$SERIAL_LOG" | tail -c 2000
     exit 1
 else
     echo "BAŞARISIZ: ${TIMEOUT}s içinde yazı görülmedi. Seri log son satırlar:"

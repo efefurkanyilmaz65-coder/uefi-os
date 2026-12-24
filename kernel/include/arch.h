@@ -31,6 +31,14 @@ bool arch_kbd_init(void);
  * Yoksa hemen false döner, beklemez (yoklama). */
 bool arch_kbd_poll(uint8_t *scancode);
 
+struct arch_datetime {
+    uint16_t year;
+    uint8_t month, day, hour, minute, second;
+};
+
+/* Donanım saatini okur. Okuma başarısızsa false döner. */
+bool arch_rtc_read(struct arch_datetime *out);
+
 /* ---------------- Kesmeler (sahibi: Efe, görevler E1-E7) ---------------- */
 
 /* İşlemcinin kesme altyapısını kurar: x86_64'te GDT, IDT, PIC, PIT.
