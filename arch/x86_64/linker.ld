@@ -24,7 +24,7 @@ SECTIONS
     __kernel_start = .;
 
     /* Giriş kodu en başta dursun (GDB'de/objdump'ta okunması kolay). */
-    .text : { *(.text .text.*) } :text
+    .text : { *(.text .text.*) __kernel_text_end = .; } :text
 
     /* Her segment ayrı 4 KiB sayfada başlar; ileride sayfa bazında
      * izin verirken (kod salt okunur, veri çalıştırılamaz) gerekli olacak. */
