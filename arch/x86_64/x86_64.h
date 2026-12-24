@@ -83,6 +83,9 @@ void interrupt_dispatch(struct interrupt_frame *f);
 /* İşlemci istisnaları (cpu/exception.c). */
 void exception_dispatch(struct interrupt_frame *f);
 
+/* Kurtarma noktası varsa çerçeveyi oraya döndürür ve true döner (cpu/recover.c). */
+bool recover_catch(struct interrupt_frame *f);
+
 /* Hata anındaki RIP, RSP ve RBP'den çağrı yığınını yazar (cpu/unwind.c). */
 void unwind_print(uint64_t rip, uint64_t rsp, uint64_t rbp);
 
