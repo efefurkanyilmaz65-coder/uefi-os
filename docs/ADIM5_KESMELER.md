@@ -24,3 +24,19 @@ ilki kayıtlı fonksiyona ulaşmalı, sahte olan 39 ve 47 yok sayılmalı.
 
 **Hocaya:** "İşlemciye gelen hatları kendimiz numaraladık; aygıt kesmesi ile işlemci
 hatası artık birbirine karışmıyor."
+
+## E5: PIT zamanlayıcı (100 Hz)
+
+**Ne yaptık?** `arch/x86_64/drivers/pit.c`. PIT'in 0. kanalı saniyede 100 kez IRQ0 üretiyor;
+her kesmede `timer_tick()` sayacı bir artırıyor. Kesmeler ilk kez burada açılıyor (`sti`).
+
+**Nasıl çalışıyor?** PIT saniyede 1.193.182 kez sayar. Bölen 11932 → 10 ms'de bir kesme.
+`timer_sleep_ms` hedef tike kadar `hlt` ile uyur; işlemci beklerken boş dönmez.
+
+- `uptime` artık gerçek süreyi yazıyor.
+- `bekle 1000` uykuyu PIT ile yapar, süreyi işlemcinin ayrı sayacıyla (TSC) ölçer.
+- Yeni bilgisayarlarda PIT kapalı olabilir. Tik gelmezse kesmeleri geri kapatıp
+  yoklamaya dönüyoruz; yoksa `hlt` sonsuza kadar uyurdu.
+
+**Hocaya:** "Çekirdeğin nabzı var: saniyede 100 kesme. Uyumak demek, kaçıncı nabızda
+uyanacağını bilip o ana kadar işlemciyi durdurmak demek."
