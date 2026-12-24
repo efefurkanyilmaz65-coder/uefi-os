@@ -24,4 +24,10 @@ void snowflake_demo(void);
  * gösterir. Esc'ye basılınca hoparlörü susturur, konsolu geri çizip döner. */
 void piano_demo(void);
 
+/* Böcek Avı: devre kartı arenasında küçük bir oyun. WASD ile yürünür, ok
+ * tuşlarıyla sekiz yöne ateş edilir. Aynı anda basılı tuşları ham tuş
+ * kodlarından izler, TSC ile 60 adım/sn ilerler, PC hoparlöründen ses çalar.
+ * Esc'ye basılınca hoparlörü susturur, konsolu geri çizip döner. */
+void bughunt_demo(void);
+
 #endif /* KERNEL_DEMO_H */
