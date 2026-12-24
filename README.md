@@ -76,6 +76,7 @@ Böylece iki kişi aynı anda çalışırken aynı satırlara dokunmaz.
 | [docs/DEMO_KAR_TANESI.md](docs/DEMO_KAR_TANESI.md) | Grafik gösterimi: dönen 3D kar tanesi (`make run DEMO=kar`) |
 | [docs/DEMO_PIYANO.md](docs/DEMO_PIYANO.md) | Piyano: PIT ve PC hoparlörünü portlardan sürme, frekansı geri ölçme (`piyano` komutu) |
 | [docs/DEMO_BOCEK_AVI.md](docs/DEMO_BOCEK_AVI.md) | Böcek Avı: devre kartı arenasında küçük bir oyun, aynı anda basılı tuşlar ve sabit adımlı oyun döngüsü (`oyun` komutu) |
+| [docs/DEMO_ZAMAN.md](docs/DEMO_ZAMAN.md) | Zaman koridoru: çekirdeği kaydedip geçmişteki bir ana dönme (`zaman` komutu) |
 | [docs/PLAN_ASAMA5.md](docs/PLAN_ASAMA5.md) | Sıradaki iş: kesmeler, zamanlayıcı, Türkçe Q, komut satırı |
 | [docs/GITHUB.md](docs/GITHUB.md) | Depoyu kurma ve günlük çalışma akışı |
 

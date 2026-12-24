@@ -322,6 +322,39 @@ void fbcon_redraw(void)
             draw_cell(r, c);
 }
 
+/* Konsol görüntüsünün (x, y) pikseli. Ekrandan okumayız, hücrelerden hesaplarız. */
+static uint32_t console_pixel(uint32_t x, uint32_t y)
+{
+    uint32_t c = x / cell_w, r = y / cell_h;
+    if (c >= cols || r >= rows)
+        return 0;
+    const struct cell *ce = &cells[r][c];
+    const uint8_t *bits = font_glyph_bitmap(ce->glyph) + (y % cell_h) * font_bytes_per_row();
+    bool on = bits[(x % cell_w) / 8] & (0x80 >> (x % cell_w % 8));
+    const uint8_t *rgb = palette_rgb[on ? ce->fg : ce->bg];
+    return (uint32_t)rgb[0] << 16 | (uint32_t)rgb[1] << 8 | rgb[2];
+}
+
+void fbcon_thumbnail(uint32_t *out, uint32_t w, uint32_t h)
+{
+    uint32_t sw = fb_width(), sh = fb_height();
+    for (uint32_t y = 0; y < h; y++) {
+        for (uint32_t x = 0; x < w; x++) {
+            /* Hedef piksel başına 2x2 örnek al ve ortala: küçülen yazı okunaklı kalır. */
+            uint32_t x0 = x * sw / w, x1 = (2 * x + 1) * sw / (2 * w);
+            uint32_t y0 = y * sh / h, y1 = (2 * y + 1) * sh / (2 * h);
+            uint32_t p[4] = { console_pixel(x0, y0), console_pixel(x1, y0),
+                              console_pixel(x0, y1), console_pixel(x1, y1) };
+            uint32_t rb = 0, g = 0;
+            for (int i = 0; i < 4; i++) {
+                rb += p[i] & 0xFF00FF;
+                g += p[i] & 0x00FF00;
+            }
+            out[y * w + x] = (rb >> 2 & 0xFF00FF) | (g >> 2 & 0x00FF00);
+        }
+    }
+}
+
 uint32_t fbcon_cols(void)
 {
     return cols;

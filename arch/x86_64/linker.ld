@@ -39,6 +39,9 @@ SECTIONS
     } :rodata
 
     . = ALIGN(4K);
+    /* Buradan __kernel_end'e kadar çekirdeğin DEĞİŞEBİLEN her şeyi: değişkenler ve
+     * yığın. zaman komutu bu aralığı kopyalar (kernel/core/snapshot.c). */
+    __data_start = .;
     .data : { *(.data .data.*) } :data
     /* .bss dosyada yer kaplamaz (p_filesz < p_memsz). boot/entry.asm onu
      * __bss_start..__bss_end arasında 8'er bayt sıfırlar; bu yüzden iki uç
