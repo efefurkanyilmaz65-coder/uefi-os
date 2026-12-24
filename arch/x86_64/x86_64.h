@@ -86,6 +86,9 @@ void exception_dispatch(struct interrupt_frame *f);
 /* Kurtarma noktası varsa çerçeveyi oraya döndürür ve true döner (cpu/recover.c). */
 bool recover_catch(struct interrupt_frame *f);
 
+/* Tek adım kipi açıksa #DB'yi işler ve true döner (cpu/step.c). */
+bool step_handle(struct interrupt_frame *f);
+
 /* Hata anındaki RIP, RSP ve RBP'den çağrı yığınını yazar (cpu/unwind.c). */
 void unwind_print(uint64_t rip, uint64_t rsp, uint64_t rbp);
 

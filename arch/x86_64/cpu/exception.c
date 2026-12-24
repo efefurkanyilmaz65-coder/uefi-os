@@ -16,6 +16,7 @@
 #include "fbcon.h"
 #include "ksym.h"
 
+#define VECTOR_DEBUG      1
 #define VECTOR_BREAKPOINT 3
 #define VECTOR_PAGE_FAULT 14
 
@@ -128,6 +129,8 @@ void exception_dispatch(struct interrupt_frame *f)
         return;     /* isr.asm iretq ile int3'ün arkasındaki komuta döner */
     }
 
+    if (f->vector == VECTOR_DEBUG && step_handle(f))
+        return;     /* Tek adım kipi: iretq sıradaki komutu çalıştırır (step.c) */
     if (recover_catch(f))
         return;     /* Kurtarma noktası var: iretq oraya döner (recover.c) */
 

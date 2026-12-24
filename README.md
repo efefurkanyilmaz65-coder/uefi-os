@@ -79,6 +79,7 @@ Böylece iki kişi aynı anda çalışırken aynı satırlara dokunmaz.
 | [docs/DEMO_ZAMAN.md](docs/DEMO_ZAMAN.md) | Zaman koridoru: çekirdeği kaydedip geçmişteki bir ana dönme (`zaman` komutu) |
 | [docs/DEMO_RONTGEN.md](docs/DEMO_RONTGEN.md) | Röntgen: belleği bayt bayt, bit bit canlı izleme (`röntgen` komutu) |
 | [docs/DEMO_OLUMSUZ.md](docs/DEMO_OLUMSUZ.md) | Ölümsüz: istisnalardan sonra kaldığı yerden devam eden çekirdek (`ölümsüz` komutu) |
+| [docs/DEMO_AGIRCEKIM.md](docs/DEMO_AGIRCEKIM.md) | Ağır çekim: işlemciyi TF bitiyle komut komut durdurma (`ağırçekim` komutu) |
 | [docs/PLAN_ASAMA5.md](docs/PLAN_ASAMA5.md) | Sıradaki iş: kesmeler, zamanlayıcı, Türkçe Q, komut satırı |
 | [docs/GITHUB.md](docs/GITHUB.md) | Depoyu kurma ve günlük çalışma akışı |
 

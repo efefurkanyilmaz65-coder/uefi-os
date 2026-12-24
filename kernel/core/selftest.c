@@ -10,6 +10,7 @@
 #include <string.h>
 #include "selftest.h"
 #include "kprintf.h"
+#include "step.h"
 #include "timer.h"
 #include "utf8.h"
 #include "font.h"
@@ -233,6 +234,22 @@ static void test_cpu(void)
     CHECK(ksym_lookup(0x1000, &off) == NULL);   /* Çekirdeğin dışı */
 }
 
+/* Tek adım: 22 komutluk fonksiyonda on_step tam 23 kez çağrılmalı. */
+static int steps_seen;
+static bool count_step(const struct step_state *s)
+{
+    (void)s;
+    steps_seen++;
+    return true;
+}
+
+static void test_step(void)
+{
+    steps_seen = 0;
+    step_run(step_sample, NULL, count_step);
+    CHECK(steps_seen == STEP_SAMPLE_COUNT + 1);
+}
+
 /* Zamanlayıcı: 50 ms'lik uyku, TSC ile ölçülünce de en az 50 ms mi? */
 static void test_timer(void)
 {
@@ -255,6 +272,7 @@ bool selftest_run(void)
     test_keyboard_queue();
     test_cpu();
     test_timer();
+    test_step();
     kprintf("selftest: %d/%d basarili\n", total - failed, total);
     return failed == 0;
 }
