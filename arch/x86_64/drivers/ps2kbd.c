@@ -1,5 +1,5 @@
 /*
- * ps2kbd.c — PS/2 klavye denetleyicisinden (8042) yoklama ile tuş kodu okuma.
+ * ps2kbd.c — PS/2 klavye denetleyicisinden (8042) kesme (IRQ1) ile tuş kodu okuma.
  *
  * 8042 denetleyicisi iki I/O portu kullanır:
  *   0x60  veri portu  : tuş kodu buradan okunur, cihaza gidecek bayt buraya yazılır
@@ -10,9 +10,10 @@
  *   bit 1 (IBF) = 1 : denetleyici henüz önceki yazdığımızı almadı, yazma, bekle
  *   bit 5 (AUX) = 1 : bekleyen bayt klavyeden değil fareden geldi
  *
- * Henüz IDT yok ve kesmeler kapalı (entry.asm'deki cli). Bu yüzden tuşları
- * "yoklama" (polling) ile alıyoruz: durum portuna bakıyoruz, bayt varsa okuyoruz.
- * IDT hazır olunca aynı okuma IRQ1 kesmesinin içine taşınacak.
+ * Tuşa basılınca denetleyici IRQ1'i kaldırır; işlemci uyuyorsa uyanır ve
+ * kbd_interrupt baytı okuyup kuyruğa koyar. Ana döngünün porta bakması gerekmez.
+ * Kesmeler açılamadıysa (PIT'i çalışmayan bilgisayar, pit.c) eski yöntem olan
+ * "yoklama" sürer: ana döngü arch_kbd_poll ile durum portuna bakar.
  *
  * Gelen kodlar "scancode set 1": tuşa basınca bir kod (make), bırakınca aynı
  * kodun 7. biti 1 yapılmış hâli (break = make | 0x80). Örnek: A tuşu 0x1E / 0x9E.
@@ -21,6 +22,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 #include "arch.h"
+#include "keyboard.h"
 #include "x86_64.h"
 
 #define PS2_DATA        0x60
@@ -48,6 +50,10 @@
  * yani bu ~0,1 saniye eder. Denetleyici hiç cevap vermezse sonsuza kadar dönmeyelim. */
 #define PS2_TIMEOUT 100000
 
+#define IRQ_KEYBOARD 1
+
+static bool use_irq;            /* true: baytları kesme getiriyor, yoklama kapalı */
+
 /* Denetleyici yazmaya hazır olana kadar bekle (IBF = 0). */
 static bool wait_can_write(void)
 {
@@ -73,8 +79,36 @@ static void flush(void)
         (void)inb(PS2_DATA);
 }
 
+/* Denetleyicide bir bayt varsa okur. Klavyeden geldiyse *scancode'a yazar. */
+static bool read_byte(uint8_t *scancode)
+{
+    uint8_t status = inb(PS2_STATUS);
+    if (!(status & PS2_STATUS_OBF))
+        return false;               /* Bekleyen bayt yok */
+
+    uint8_t data = inb(PS2_DATA);   /* Okumak tamponu boşaltır */
+    if (status & PS2_STATUS_AUX)
+        return false;               /* Fare verisi: şimdilik yok say */
+
+    *scancode = data;
+    return true;
+}
+
+/* IRQ1: tuşa basıldı ya da bırakıldı. Baytı kuyruğa koyup hemen döner; hangi harf
+ * olduğunu kesme bittikten sonra keyboard_read_event çözer. */
+static void kbd_interrupt(void)
+{
+    uint8_t scancode;
+    if (read_byte(&scancode))
+        keyboard_push_scancode(scancode);
+}
+
 bool arch_kbd_init(void)
 {
+    /* Ayar sırasındaki cevap baytlarını (0xFA gibi) kesme kapıp tuş sanmasın. */
+    irq_mask(IRQ_KEYBOARD);
+    use_irq = interrupts_enabled();
+
     /* 1) Firmware'den kalmış, okunmamış baytları temizle. */
     flush();
 
@@ -87,9 +121,11 @@ bool arch_kbd_init(void)
     /* 3) Firmware'in nasıl bıraktığına güvenmeden istediğimiz gibi ayarla:
      *    - çeviri açık: kodlar her zaman set 1 gelsin
      *    - klavye saati açık: klavye konuşabilsin
-     *    - IRQ1 kapalı: henüz IDT yok, yoklama ile okuyoruz */
+     *    - IRQ1 açık: her bayt için kesme gelsin (yoklamadaysak kapalı) */
     cfg |= CFG_TRANSLATE;
     cfg &= (uint8_t)~(CFG_PORT1_IRQ | CFG_PORT1_CLK_OFF);
+    if (use_irq)
+        cfg |= CFG_PORT1_IRQ;
     if (!wait_can_write()) return false;
     outb(PS2_COMMAND, CMD_WRITE_CONFIG);
     if (!wait_can_write()) return false;
@@ -106,21 +142,18 @@ bool arch_kbd_init(void)
         (void)inb(PS2_DATA);    /* ACK'i oku; tuş kodu sanılmasın */
 
     flush();
+    if (use_irq) {
+        irq_register(IRQ_KEYBOARD, kbd_interrupt);
+        irq_unmask(IRQ_KEYBOARD);
+    }
     return true;
 }
 
 bool arch_kbd_poll(uint8_t *scancode)
 {
-    uint8_t status = inb(PS2_STATUS);
-    if (!(status & PS2_STATUS_OBF))
-        return false;               /* Bekleyen bayt yok */
-
-    uint8_t data = inb(PS2_DATA);   /* Okumak tamponu boşaltır */
-    if (status & PS2_STATUS_AUX)
-        return false;               /* Fare verisi: şimdilik yok say */
-
-    *scancode = data;
-    return true;
+    if (use_irq)
+        return false;               /* Baytlar kesmeyle geliyor, porta dokunma */
+    return read_byte(scancode);
 }
 
 /* ---------------- Yeniden başlatma ----------------

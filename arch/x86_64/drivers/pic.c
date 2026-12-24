@@ -32,6 +32,7 @@
 
 static void (*handlers[IRQ_COUNT])(void);
 static volatile uint32_t spurious_count;
+static volatile uint32_t irq_counts[IRQ_COUNT];
 
 /* Eski yongalar art arda yazmaya yetişemeyebilir. 0x80'e yazmak zararsızdır
  * ve yaklaşık 1 mikrosaniye sürer. */
@@ -142,6 +143,7 @@ void irq_dispatch(int irq)
         return;
     }
 
+    irq_counts[irq]++;
     if (handlers[irq])
         handlers[irq]();
 
@@ -149,6 +151,11 @@ void irq_dispatch(int irq)
     if (irq >= 8)
         outb(PIC2_COMMAND, PIC_EOI);
     outb(PIC1_COMMAND, PIC_EOI);
+}
+
+uint32_t arch_irq_count(int irq)
+{
+    return irq >= 0 && irq < IRQ_COUNT ? irq_counts[irq] : 0;
 }
 
 /* ---------------- Açılış testi ---------------- */
@@ -173,5 +180,6 @@ bool arch_irq_selftest(void)
     irq_register(5, 0);
     irq_register(7, 0);
     irq_register(15, 0);
+    irq_counts[5] = 0;                  /* Bu bir aygıt kesmesi değildi, sayılmasın */
     return ignored && delivered;
 }

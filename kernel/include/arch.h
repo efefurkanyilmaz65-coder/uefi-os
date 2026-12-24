@@ -27,8 +27,8 @@ _Noreturn void arch_halt(void);
  * vermezse false döner. */
 bool arch_kbd_init(void);
 
-/* Okunmayı bekleyen bir tuş kodu varsa *scancode'a yazar ve true döner.
- * Yoksa hemen false döner, beklemez (yoklama). */
+/* Yoklama: bekleyen bir tuş kodu varsa *scancode'a yazar ve true döner. Baytları
+ * kesme getiriyorsa (olağan durum) porta dokunmaz ve hep false döner. */
 bool arch_kbd_poll(uint8_t *scancode);
 
 struct arch_datetime {
@@ -62,6 +62,9 @@ uint32_t arch_breakpoint_count(void);
 /* Donanım kesmesi dağıtımını sınar: kayıtlı fonksiyon çağrılıyor mu, sahte
  * kesmeler (x86_64: IRQ7/15) yok sayılıyor mu? */
 bool arch_irq_selftest(void);
+
+/* Açılıştan beri bu hattan (x86_64: IRQ 0-15) gelen kesme sayısı. */
+uint32_t arch_irq_count(int irq);
 
 /* Gösterim için bilerek istisna üretir: "de" sıfıra bölme, "ud" geçersiz komut,
  * "gp" genel koruma, "pf" sayfa hatası, "bp" kesme noktası (devam edilir).
