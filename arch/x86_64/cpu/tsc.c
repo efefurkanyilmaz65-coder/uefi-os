@@ -25,6 +25,7 @@
 #define PORT_B_OUT2     0x20        /* Kanal 2 çıkışı: sayım bitince 1 olur */
 
 #define CALIBRATE_MS    10
+#define CALIBRATE_RUNS  5       /* Ortancası alınır */
 #define FALLBACK_HZ     2000000000ull   /* Ölçüm başarısız olursa varsayılan: 2 GHz */
 
 uint64_t arch_cycles(void)
@@ -57,11 +58,29 @@ static uint64_t measure_hz(void)
     return (end - start) * (1000 / CALIBRATE_MS);
 }
 
+/* Tek ölçüme güvenmiyoruz: tam o sırada araya bir şey girerse (sanal makinenin
+ * duraklaması, bellenimin SMI kesmesi) sonuç yanlış çıkar. Küçükten büyüğe dizip
+ * ortadakini almak, tek tük bozuk ölçümleri eler. */
+static uint64_t median_hz(void)
+{
+    uint64_t runs[CALIBRATE_RUNS];
+    for (int i = 0; i < CALIBRATE_RUNS; i++) {
+        uint64_t hz = measure_hz();
+        if (hz == 0)
+            return 0;
+        int j = i;
+        for (; j > 0 && runs[j - 1] > hz; j--)      /* Yerine yerleştir */
+            runs[j] = runs[j - 1];
+        runs[j] = hz;
+    }
+    return runs[CALIBRATE_RUNS / 2];
+}
+
 uint64_t arch_cycles_per_second(void)
 {
     static uint64_t hz;                 /* İlk çağrıda bir kez ölçülür */
     if (hz == 0) {
-        hz = measure_hz();
+        hz = median_hz();
         if (hz == 0)
             hz = FALLBACK_HZ;
     }
