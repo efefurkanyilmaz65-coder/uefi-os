@@ -9,6 +9,7 @@
  * Bellenimin IDT'si de GDT gibi "Boot reclaimable" bellekte ve onun işleyicileri
  * ExitBootServices'ten sonra çalışacağının garantisi yok. Bu yüzden kendimizinkini kuruyoruz.
  */
+#include <stdbool.h>
 #include <stdint.h>
 #include "x86_64.h"
 
@@ -72,8 +73,11 @@ void idt_load(void)
 /* isr.asm'deki ortak koddan her kesme ve istisnada çağrılır. */
 void interrupt_dispatch(struct interrupt_frame *f)
 {
+    bool user = (f->cs & 3) == 3;   /* CS'nin alt iki biti: kesilen kodun halkası */
     if (f->vector >= VECTOR_IRQ0)
         irq_dispatch((int)(f->vector - VECTOR_IRQ0));
-    else
-        exception_dispatch(f);
+    else if (!user || f->vector == 2 || f->vector == 8 || f->vector == 18)
+        exception_dispatch(f);      /* NMI, çift hata ve donanım arızası programın suçu değil */
+    if (user)
+        jail_interrupt(f);
 }

@@ -82,6 +82,7 @@ Böylece iki kişi aynı anda çalışırken aynı satırlara dokunmaz.
 | [docs/DEMO_AGIRCEKIM.md](docs/DEMO_AGIRCEKIM.md) | Ağır çekim: işlemciyi TF bitiyle komut komut durdurma (`ağırçekim` komutu) |
 | [docs/DEMO_CEKIRDEKLER.md](docs/DEMO_CEKIRDEKLER.md) | Çekirdekler: diğer işlemci çekirdeklerini uyandırıp birlikte çizdirme (`çekirdekler` komutu) |
 | [docs/DEMO_DERLE.md](docs/DEMO_DERLE.md) | Derle: yazılan formülü canlı makine koduna çevirme (`derle` komutu) |
+| [docs/DEMO_HAPISHANE.md](docs/DEMO_HAPISHANE.md) | Hapishane: rastgele baytları kullanıcı kipinde çalıştırma (`hapishane` komutu) |
 | [docs/PLAN_ASAMA5.md](docs/PLAN_ASAMA5.md) | Sıradaki iş: kesmeler, zamanlayıcı, Türkçe Q, komut satırı |
 | [docs/GITHUB.md](docs/GITHUB.md) | Depoyu kurma ve günlük çalışma akışı |
 
