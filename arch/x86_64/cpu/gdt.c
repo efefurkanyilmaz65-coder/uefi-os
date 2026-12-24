@@ -20,7 +20,7 @@
  * Düzeni Intel SDM Cilt 3A, Bölüm 8.7'deki gibi; derleyici boşluk eklemesin diye packed. */
 struct __attribute__((packed)) tss {
     uint32_t reserved0;
-    uint64_t rsp[3];        /* Halka 3'ten 0'a geçerken kullanılacak yığınlar (henüz halka 3 yok) */
+    uint64_t rsp[3];        /* Halka 3'ten 0'a geçerken kullanılacak yığınlar (jail.c) */
     uint64_t reserved1;
     uint64_t ist[7];        /* Interrupt Stack Table: IDT girdisi isterse bu yığınlara geçilir */
     uint64_t reserved2;
@@ -38,10 +38,13 @@ _Static_assert(sizeof(struct tss) == 104, "TSS 104 bayt olmali");
 #define DF_STACK_SIZE 8192
 static uint8_t df_stack[DF_STACK_SIZE] __attribute__((aligned(16)));
 
+/* Halka 3'teki program kesilince işlemci bu yığına geçer; programın yığınına güvenilmez. */
+static uint8_t ring0_stack[8192] __attribute__((aligned(16)));
+
 static struct tss tss __attribute__((aligned(16)));
 
-/* 5 sekizli: boş, çekirdek kodu, çekirdek verisi ve TSS (TSS 64 bit modda 16 bayt = 2 sekizli). */
-static uint64_t gdt[5] __attribute__((aligned(16)));
+/* 7 sekizli: boş, çekirdek kodu ve verisi, TSS (64 bit modda 2 sekizli), kullanıcı verisi ve kodu. */
+static uint64_t gdt[7] __attribute__((aligned(16)));
 
 /*
  * Kod ve veri tanımlayıcıları. Bir tanımlayıcının bitleri (Intel SDM 3A, 3.4.5):
@@ -52,6 +55,7 @@ static uint64_t gdt[5] __attribute__((aligned(16)));
  */
 #define GDT_CODE64 0x00AF9A000000FFFFull   /* erişim 0x9A, bayrak 0xA (G + L) */
 #define GDT_DATA   0x00CF92000000FFFFull   /* erişim 0x92, bayrak 0xC (G + D/B) */
+#define GDT_RING3  0x0000600000000000ull   /* DPL = 3: kullanıcı kipi */
 
 /* TSS tanımlayıcısı 16 bayttır: taban adresi 64 bit olduğu için iki sekizliye yayılır. */
 static void set_tss_descriptor(uint64_t base, uint32_t limit)
@@ -69,12 +73,15 @@ static void set_tss_descriptor(uint64_t base, uint32_t limit)
 void gdt_init(void)
 {
     tss.ist[0] = (uint64_t)(uintptr_t)(df_stack + DF_STACK_SIZE);   /* IST1; yığın aşağı büyür */
+    tss.rsp[0] = (uint64_t)(uintptr_t)(ring0_stack + sizeof ring0_stack);
     tss.iomap_base = sizeof(struct tss);
 
     gdt[0] = 0;                 /* İlk girdi her zaman boş olmalı (seçici 0 = "yok") */
     gdt[1] = GDT_CODE64;        /* 0x08 */
     gdt[2] = GDT_DATA;          /* 0x10 */
     set_tss_descriptor((uint64_t)(uintptr_t)&tss, sizeof(struct tss) - 1);   /* 0x18 */
+    gdt[5] = GDT_DATA | GDT_RING3;      /* 0x28 */
+    gdt[6] = GDT_CODE64 | GDT_RING3;    /* 0x30 */
 
     struct __attribute__((packed)) { uint16_t limit; uint64_t base; } gdtr = {
         sizeof(gdt) - 1, (uint64_t)(uintptr_t)gdt

@@ -71,6 +71,7 @@ struct interrupt_frame {
 
 void gdt_init(void);
 void idt_init(void);
+void jail_interrupt(struct interrupt_frame *f);  /* Halka 3 kesildi (cpu/jail.c) */
 void idt_load(void);        /* Tabloyu çalışan çekirdeğe tanıtır (lidt) */
 
 /* Adresin bulunduğu sayfanın "çalıştırılamaz" (NX) işaretini kaldırır (cpu/paging.c). */
