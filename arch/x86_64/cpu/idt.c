@@ -58,7 +58,11 @@ void idt_init(void)
     set_gate(VECTOR_APIC_SPURIOUS, (uint64_t)(uintptr_t)isr_apic_spurious, 0);
     /* Kalanlar boş (P=0). Beklenmedik bir vektör gelirse işlemci "olmayan girdi" için
      * #GP üretir ve hata ekranında görürüz. */
+    idt_load();
+}
 
+void idt_load(void)
+{
     struct __attribute__((packed)) { uint16_t limit; uint64_t base; } idtr = {
         sizeof(idt) - 1, (uint64_t)(uintptr_t)idt
     };
