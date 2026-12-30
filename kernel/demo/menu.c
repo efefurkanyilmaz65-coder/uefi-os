@@ -72,6 +72,8 @@ static const struct column {
           "PIC, zamanlayıcı (IRQ 0) ve klavye (IRQ 1)", true },
     } },
     { "MÜZİK VE OYUN", 0xFFD166, { 0x0F, 0x09, 0x09, 0x08, 0x38, 0x78, 0x70, 0x00 }, {
+        { "Konuş", "konuş", "Bilgisayar kendini sesli tanıtır, ekrandaki yüz konuşur.",
+          "AC'97 ses kartı: PCI ve DMA", false },
         { "Piyano", "piyano", "Klavye piyanoya dönüşür, ses PC hoparlöründen çıkar.",
           "PIT kanal 2 ve hoparlör (port 0x42, 0x61)", false },
         { "Böcek Avı", "oyun", "Devre kartında böcek avı. WASD ile yürü, oklarla ateş et.",

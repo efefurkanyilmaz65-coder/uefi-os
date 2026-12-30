@@ -111,4 +111,21 @@ bool arch_speaker_level(void);
 struct arch_io_write { uint16_t port; uint8_t value; };
 int arch_speaker_trace(struct arch_io_write *out, int max);
 
+/* Ses kartı (x86_64: AC'97). Tek kanal, 48 kHz, 16 bit örnekler bloklar hâlinde
+ * kuyruğa konur; kart kendisi okuyup çalar. */
+#define ARCH_SOUND_RATE  48000
+#define ARCH_SOUND_BLOCK 1024               /* Bir bloktaki örnek: ~21 ms */
+
+struct arch_sound_info {
+    uint16_t vendor, device;                /* PCI kimliği */
+    uint8_t bus, slot;
+    uint16_t mixer_port, dma_port;
+};
+
+bool arch_sound_open(struct arch_sound_info *info);     /* Kart yoksa false */
+int arch_sound_space(void);                 /* Kuyrukta yer olan blok sayısı */
+void arch_sound_write(const int16_t samples[ARCH_SOUND_BLOCK]);
+uint64_t arch_sound_position(void);         /* Kartın şu ana kadar çaldığı örnek */
+void arch_sound_close(void);
+
 #endif /* KERNEL_ARCH_H */

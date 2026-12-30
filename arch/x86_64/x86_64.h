@@ -30,6 +30,31 @@ static inline uint8_t inb(uint16_t port)
     return val;
 }
 
+/* 16 ve 32 bitlik port erişimi (PCI yapılandırması ve ses kartı). */
+static inline void outw(uint16_t port, uint16_t val)
+{
+    __asm__ volatile ("outw %0, %1" : : "a"(val), "Nd"(port));
+}
+
+static inline uint16_t inw(uint16_t port)
+{
+    uint16_t val;
+    __asm__ volatile ("inw %1, %0" : "=a"(val) : "Nd"(port));
+    return val;
+}
+
+static inline void outl(uint16_t port, uint32_t val)
+{
+    __asm__ volatile ("outl %0, %1" : : "a"(val), "Nd"(port));
+}
+
+static inline uint32_t inl(uint16_t port)
+{
+    uint32_t val;
+    __asm__ volatile ("inl %1, %0" : "=a"(val) : "Nd"(port));
+    return val;
+}
+
 /* MSR: işlemcinin model özel ayar register'ları. 64 bitlik değer EDX:EAX'e bölünür. */
 static inline uint64_t rdmsr(uint32_t msr)
 {

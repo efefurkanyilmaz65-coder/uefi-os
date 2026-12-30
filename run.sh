@@ -46,6 +46,15 @@ if [ "$SES" != yok ]; then
     AUDIO_ARGS=(-audiodev "$SES,id=ses")
 fi
 
+# Ses kartı (konuş komutu): hoparlörden ayrı, sanal bir AC'97 kartı. Konuşma kesilmesin
+# diye gecikme ayarı piyanodaki kadar kısa tutulmaz. Testte ses bir dosyaya yazılır.
+if [ "${1:-}" = "--test" ]; then
+    mkdir -p "$BUILD"
+    AUDIO_ARGS=(-audiodev "wav,id=kart,path=$BUILD/ses.wav,out.frequency=48000" -device AC97,audiodev=kart)
+elif [ "$SES" != yok ]; then
+    AUDIO_ARGS+=(-audiodev "${SES%%,*},id=kart" -device AC97,audiodev=kart)
+fi
+
 # Sanal bilgisayarın çekirdek sayısı (çekirdekler komutu). CORES=8 ./run.sh ile değişir.
 CORES=${CORES:-4}
 

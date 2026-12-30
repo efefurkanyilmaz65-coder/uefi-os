@@ -127,6 +127,10 @@ DEMO ?=
 ifeq ($(DEMO),kar)
 $(BUILD_DIR)/kernel/kernel/core/main.o: KERNEL_CFLAGS += -DSNOW_DEMO
 endif
+# make run DEMO=konus : sistem açılır açılmaz konuşarak kendini tanıtır
+ifeq ($(DEMO),konus)
+$(BUILD_DIR)/kernel/kernel/core/main.o: KERNEL_CFLAGS += -DTALK_DEMO
+endif
 $(BUILD_DIR)/demo.src: FORCE
 	@mkdir -p $(dir $@)
 	@echo '$(DEMO)' | cmp -s - $@ || echo '$(DEMO)' > $@
@@ -139,6 +143,9 @@ $(BUILD_DIR)/kernel/kernel/core/main.o: $(BUILD_DIR)/demo.src
 FONT_SRC       ?= /usr/share/consolefonts/Lat15-Terminus16.psf.gz
 FONT_PSF       := $(BUILD_DIR)/font.psf
 FONT_OBJ       := $(BUILD_DIR)/kernel/kernel/video/font_data.o
+
+# konuş komutunun kaydı ve altyazısı da çekirdeğe gömülür (kernel/demo/konus.c).
+$(BUILD_DIR)/kernel/kernel/demo/konus.o: ses/konus.wav ses/konus.txt
 
 # -static -nostdlib        : Tek parça, hiçbir kütüphaneye bağlı olmayan ELF
 # -z max-page-size=0x1000  : Segment hizası 4 KiB (varsayılan 2 MiB değil)

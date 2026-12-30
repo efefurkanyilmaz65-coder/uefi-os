@@ -133,6 +133,11 @@ _Noreturn void kernel_main(struct boot_info *bi)
         arch_halt();
     }
 
+#ifdef TALK_DEMO
+    /* make run DEMO=konus ile derlendiyse: açılır açılmaz kendini tanıtır. */
+    talk_demo();
+#endif
+
     kprintf("\nSatır düzenleyici (Türkçe Q)\n");
     kprintf("Bütün gösterimler, müzik ve oyun için: " ANSI_BOLD ANSI_CYAN "menü" ANSI_RESET "\n");
     shell_run(bi);

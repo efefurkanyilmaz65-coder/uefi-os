@@ -30,4 +30,8 @@ void piano_demo(void);
  * Esc'ye basılınca hoparlörü susturur, konsolu geri çizip döner. */
 void bughunt_demo(void);
 
+/* Konuş: ses kartından bir kayıt çalar, ekrandaki yüz konuşur. Enter
+ * yeniden konuşturur, Esc konsola döner. */
+void talk_demo(void);
+
 #endif /* KERNEL_DEMO_H */

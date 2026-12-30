@@ -56,6 +56,8 @@ SECTIONS
 
     . = ALIGN(4K);
     __kernel_end = .;
+    /* Üstü UEFI'ye ait olabilir; bootloader yer bulamaz ve sistem açılmazdı. */
+    ASSERT(__kernel_end <= 0x800000, "Cekirdek 8 MiB sinirini asti: ses/konus.wav cok uzun olabilir")
 
     /* Kernel'e gerekmeyen bölümleri at. (.debug_* bölümleri yüklenmez ama
      * dosyada kalır; GDB onları kullanır.) */
